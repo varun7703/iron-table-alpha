@@ -207,6 +207,8 @@ func unitHP(t string) float64 {
 }
 func cost(t string, n int) Resources {
 	switch t {
+	case "engineer":
+		return Resources{Humans: 2 * n, Currency: 2 * n}
 	case "tank":
 		return Resources{Humans: 3 * n, Iron: 8 * n, Currency: 8 * n}
 	case "artillery":

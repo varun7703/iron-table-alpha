@@ -22,6 +22,7 @@ export function moveRate(type: string): number {
 }
 
 export function unitCost(type: string, count: number): Resources {
+  if (type === 'engineer') return { humans: 2 * count, food: 0, iron: 0, currency: 2 * count };
   if (type === 'tank') {
     return { humans: 3 * count, food: 0, iron: 8 * count, currency: 8 * count };
   }

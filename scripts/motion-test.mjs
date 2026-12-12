@@ -136,3 +136,5 @@ assert(Math.abs(onBridge.motionY-100)<.001);
 assert.equal(onBridge.territory,0);
 assert.equal(sampleBattle(before,after,1,crossingTiles,false,route).units[0].territory,1);
 assert.equal(strength({...before.units[0],type:'engineer'}),0);
+
+assert.deepEqual(unitCost('engineer', 3), { humans: 6, food: 0, iron: 0, currency: 6 });

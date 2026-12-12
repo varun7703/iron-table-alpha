@@ -6,7 +6,7 @@ func TestUpdatedEquipmentCosts(t *testing.T) {
 	for _, tc := range []struct {
 		kind                   string
 		humans, currency, iron int
-	}{{"artillery", 2, 4, 4}, {"tank", 3, 8, 8}, {"infantry", 1, 4, 0}} {
+	}{{"artillery", 2, 4, 4}, {"tank", 3, 8, 8}, {"infantry", 1, 4, 0}, {"engineer", 2, 2, 0}} {
 		c := cost(tc.kind, 3)
 		if c.Humans != tc.humans*3 || c.Currency != tc.currency*3 || c.Iron != tc.iron*3 {
 			t.Fatalf("Wrong %s cost: %+v", tc.kind, c)

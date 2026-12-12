@@ -127,7 +127,7 @@ func TestGeoTilesAndEngineersCannotCapture(t *testing.T) {
 	if err := g.command(a.ID, Command{Action: "recruit", Type: "engineer", Count: 1, Target: 0}); err != nil {
 		t.Fatal(err)
 	}
-	if a.Resources.Humans != before.Humans-1 || a.Resources.Currency != before.Currency-4 || a.Resources.Iron != before.Iron {
+	if a.Resources.Humans != before.Humans-2 || a.Resources.Currency != before.Currency-2 || a.Resources.Iron != before.Iron {
 		t.Fatal("Wrong engineer cost")
 	}
 	g.setPhase("plan", 90)
