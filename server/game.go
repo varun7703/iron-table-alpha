@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math"
-	rng "math/rand/v2"
 	"sort"
 	"time"
 )
@@ -68,6 +67,7 @@ type Event struct {
 	Kind string `json:"kind"`
 }
 type Game struct {
+	MapSeed     string                  `json:"mapSeed"`
 	RollIndex   int                     `json:"rollIndex"`
 	Timeline    []BattleFrame           `json:"timeline"`
 	Code        string                  `json:"code"`
@@ -121,60 +121,8 @@ func uid() string {
 }
 func newGame(code string) *Game {
 	g := &Game{Code: code, Phase: "lobby", Orders: map[string]Order{}, Events: []Event{}, Units: []*Unit{}}
-	g.Territories = makeMap()
+	g.generateMap()
 	return g
-}
-func makeMap() []Territory {
-	names := []string{"Northwatch", "Greyhaven", "Frostfield", "Highmere", "Eastguard", "Stormcape", "Westreach", "Oakridge", "Kingsfall", "Ironvale", "Redmoor", "Saltmarsh", "Lowhaven", "Greenfold", "Crossroads", "Ashford", "Blackstone", "Dawnport", "Southgate", "Wheatfield", "Emberhill", "Stonebridge", "Goldplain", "Seabrook"}
-	// A shared, gently distorted vertex mesh keeps visual borders and adjacency aligned.
-	type point struct{ x, y float64 }
-	var mesh [5][7]point
-	for r := 0; r < 5; r++ {
-		for c := 0; c < 7; c++ {
-			x := float64(c)*120 + 80
-			y := float64(r)*116 + 80
-			if c > 0 && c < 6 {
-				x += float64((r*31+c*17)%35 - 17)
-			}
-			if r > 0 && r < 4 {
-				y += float64((r*13+c*29)%31 - 15)
-			}
-			mesh[r][c] = point{x, y}
-		}
-	}
-	out := []Territory{}
-	for r := 0; r < 4; r++ {
-		for c := 0; c < 6; c++ {
-			i := r*6 + c
-			p := []point{mesh[r][c], mesh[r][c+1], mesh[r+1][c+1], mesh[r+1][c]}
-			s := ""
-			x, y := 0.0, 0.0
-			for _, v := range p {
-				s += fmt.Sprintf("%.0f,%.0f ", v.x, v.y)
-				x += v.x / 4
-				y += v.y / 4
-			}
-			n := []int{}
-			if c > 0 {
-				n = append(n, i-1)
-			}
-			if c < 5 {
-				n = append(n, i+1)
-			}
-			if r > 0 {
-				n = append(n, i-6)
-			}
-			if r < 3 {
-				n = append(n, i+6)
-			}
-			resource := "food"
-			if (r+c)%2 == 1 {
-				resource = "iron"
-			}
-			out = append(out, Territory{ID: i, Name: names[i], Resource: resource, Yield: 6 + rng.IntN(7), Humans: 3, Currency: 8, Neighbors: n, X: x, Y: y, Points: s})
-		}
-	}
-	return out
 }
 func (g *Game) player(id string) *Player {
 	for _, p := range g.Players {
@@ -298,6 +246,13 @@ func (g *Game) command(id string, c Command) error {
 			return bad("Cannot add commander")
 		}
 		g.addPlayer(fmt.Sprintf("Commander %d", len(g.Players)+1), true)
+		return nil
+	}
+	if c.Action == "rerollMap" {
+		if g.Phase != "lobby" || g.Host != id {
+			return bad("Only the host can regenerate the map before the match starts")
+		}
+		g.generateMap()
 		return nil
 	}
 	if c.Action == "start" {

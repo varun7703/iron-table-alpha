@@ -62,8 +62,20 @@ try {
   await a.wait(() => a.game.players.length === 2);
   assert.equal(b.game.players.length, 2);
 
+  // One authoritative seeded map per lobby; only its host may regenerate it.
+  const oldMapSeed = a.game.mapSeed;
+  assert.match(oldMapSeed, /^[0-9a-f]{16}$/);
+  assert.equal(b.game.mapSeed, oldMapSeed);
+  await assert.rejects(() => b.command('rerollMap'), /host/);
+  await a.command('rerollMap');
+  await b.wait(() => b.game.mapSeed === a.game.mapSeed);
+  assert.notEqual(a.game.mapSeed, oldMapSeed);
+  assert.deepEqual(a.game.territories, b.game.territories);
+  const matchMapSeed = a.game.mapSeed;
+
   // Initiative roll + Repeating Draft (8 picks)
   await a.command('start');
+  await assert.rejects(() => a.command('rerollMap'), /before the match/);
   await Promise.all([a.wait(() => a.game.phase === 'draft', 15000), b.wait(() => b.game.phase === 'draft', 15000)]);
   const picks = [];
   for (let i = 0; i < 8; i++) {
@@ -211,6 +223,7 @@ try {
   await reconnect.connect();
   await reconnect.command('resume', { code: a.session.code, token: a.session.token });
   assert.equal(reconnect.session.player, a.session.player);
+  assert.equal(reconnect.game.mapSeed, matchMapSeed, 'Reconnect must preserve the map');
   assert.equal(reconnect.game.phase, 'gather');
   assert.equal(reconnect.game.players.find(p => p.id === a.session.player).disconnectedUntil, 0);
   assert(reconnect.game.units.every(v => v.owner === a.session.player || reconnect.game.territories[v.territory].visible));

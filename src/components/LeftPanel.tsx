@@ -19,6 +19,7 @@ export function LeftPanel({
   econ,
   onAddBot,
   onStart,
+  onRerollMap,
 }: {
   game: Game;
   me?: Player;
@@ -29,6 +30,7 @@ export function LeftPanel({
   econ: EconomySummary;
   onAddBot: () => void;
   onStart: () => void;
+  onRerollMap: () => void;
 }) {
   const inCampaign = ['plan', 'simulate', 'gather'].includes(phase);
   // During simulate, derive self VP from display frame (econ.vp) so 0% playback never spoils outcomes.
@@ -135,6 +137,7 @@ export function LeftPanel({
         <div className="lobby-actions">
           {game.host === player ? (
             <>
+              <button className="secondary" onClick={onRerollMap}>↻ Generate new map</button>
               <button className="secondary" disabled={game.players.length >= 4} onClick={onAddBot}>
                 + Add bot commander
               </button>

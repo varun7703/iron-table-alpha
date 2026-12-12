@@ -112,6 +112,7 @@ func (g *Game) view(id string) map[string]any {
 		"timeline":           timeline,
 		"simulationDuration": simDuration,
 		"code":               g.Code,
+		"mapSeed":            g.MapSeed,
 		"host":               g.Host,
 		"phase":              g.Phase,
 		"round":              g.Round,

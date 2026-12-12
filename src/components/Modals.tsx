@@ -56,6 +56,8 @@ export function ManualModal({ onClose }: { onClose: () => void }) {
         </button>
         <span className="eyebrow">COMMANDER’S HANDBOOK</span>
         <h2 id="manual-title">One map. Three phases.</h2>
+        <p><b>Navigate:</b> scroll or pinch to zoom, drag to pan. Use +/− and Fit map, or click the overview to recenter. Click a formation for its command card. Dragging the map never submits an order.</p>
+        <p>A fresh 24-sector map is generated for each lobby. Before starting, the host can choose Generate new map to reroll the terrain and resources. All sectors are connected; there are 12 food and 12 iron sectors.</p>
         <p>
           Draft territories in repeating dice order (A → B → C → D → A → B → C → D). Every territory yields manpower and
           currency, plus food or iron. Static terrain yields are always visible across the map.

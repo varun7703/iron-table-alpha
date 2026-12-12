@@ -1,26 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   CAPITAL_CURRENCY_BONUS,
   CAPITAL_HUMANS_BONUS,
   CAPITAL_VP,
-  isOnOwnCapital,
   MAX_STACKS_PER_SECTOR,
-  moveCost,
-  rationMultiplier,
   unitCost,
   type EconomySummary,
 } from '../combat';
-import type { BattleFrame, Game, GameEvent, Order, Player, Territory, Unit } from '../types';
-import { CombatStats } from './CombatStats';
+import type { BattleFrame, Game, GameEvent, Player, Territory, Unit } from '../types';
 import { Icon } from './Icons';
-
-function orderLabel(order: Order | undefined, territories: Territory[]): string {
-  if (!order) return '';
-  if (order.kind === 'defend') return '🛡 Entrenched';
-  const targetName = territories[order.target]?.name ?? `Sector ${order.target + 1}`;
-  if (order.kind === 'bombard') return `⌖ Bombard ${targetName}`;
-  return `→ ${targetName}`;
-}
 
 export function RightPanel({
   game,
@@ -32,23 +20,17 @@ export function RightPanel({
   locked,
   econ,
   territory,
-  unit,
   army,
-  mode,
   amount,
   rightTab,
   frame,
   previousFrame,
   displayUnits,
-  displayTerritories,
   visibleEvents,
-  currentEvent,
   changedUnits,
   destroyedUnits,
   onSetRightTab,
   onChooseArmy,
-  onClearArmy,
-  onSetMode,
   onSetAmount,
   onSend,
 }: {
@@ -61,36 +43,20 @@ export function RightPanel({
   locked: boolean;
   econ: EconomySummary;
   territory?: Territory;
-  unit?: Unit;
   army: string;
-  mode: string;
   amount: number;
   rightTab: 'sector' | 'report';
   frame?: BattleFrame;
   previousFrame?: BattleFrame;
   displayUnits: Unit[];
-  displayTerritories: Territory[];
   visibleEvents: GameEvent[];
-  currentEvent?: GameEvent;
   changedUnits: Unit[];
   destroyedUnits: Unit[];
   onSetRightTab: (tab: 'sector' | 'report') => void;
   onChooseArmy: (u: Unit) => void;
-  onClearArmy: () => void;
-  onSetMode: (m: string) => void;
   onSetAmount: (n: number) => void;
   onSend: (action: string, data?: Record<string, unknown>) => void;
 }) {
-  const [splitCount, setSplitCount] = useState(1);
-
-  useEffect(() => {
-    if (unit && unit.count >= 2) {
-      setSplitCount(Math.max(1, Math.min(unit.count - 1, Math.floor(unit.count / 2))));
-    } else {
-      setSplitCount(1);
-    }
-  }, [unit?.id, unit?.count]);
-
   const sectorUnits = territory ? displayUnits.filter(u => u.territory === territory.id) : [];
   const ownUnits = sectorUnits.filter(u => u.owner === player);
   const enemyUnits = sectorUnits.filter(u => u.owner !== player);
@@ -100,66 +66,6 @@ export function RightPanel({
   const canShowTabs = phase === 'gather' || phase === 'plan';
   const lastEvents = game.lastEvents || [];
   const lastReportRound = phase === 'gather' ? game.round : Math.max(1, game.round - 1);
-  const isBorderClashFrame = Boolean(frame?.label.startsWith('Border clashes'));
-
-  const canSplitSelected =
-    Boolean(unit) &&
-    unit!.owner === player &&
-    unit!.count >= 2 &&
-    sectorStacks < MAX_STACKS_PER_SECTOR &&
-    phase === 'gather' && !unit!.fed;
-
-  const renderSplitControls = () => {
-    if (phase !== 'gather' || !unit || unit.owner !== player || unit.count < 2) return null;
-    if (phase === 'gather' && unit.fed) return null;
-    const capped = sectorStacks >= MAX_STACKS_PER_SECTOR;
-    const clampedSplit = Math.max(1, Math.min(unit.count - 1, splitCount));
-    const kept = unit.count - clampedSplit;
-    return (
-      <div className="split-box">
-        <div className="section-label">
-          SPLIT ARMY{' '}
-          <span>
-            {sectorStacks}/{MAX_STACKS_PER_SECTOR} STACKS
-          </span>
-        </div>
-        {capped ? (
-          <p className="muted">
-            {`Sector at ${MAX_STACKS_PER_SECTOR}-army limit. Merge existing stacks first.`}
-          </p>
-        ) : (
-          <>
-            {unit.count > 2 && (
-              <div className="split-controls">
-                <input
-                  type="range"
-                  min={1}
-                  max={unit.count - 1}
-                  value={clampedSplit}
-                  disabled={locked}
-                  aria-label="Troops to split off"
-                  onChange={e => setSplitCount(Number(e.target.value))}
-                />
-                <span className="split-readout">
-                  {kept} + {clampedSplit}
-                </span>
-              </div>
-            )}
-            <button
-              className="secondary"
-              disabled={locked || !canSplitSelected}
-              onClick={() => {
-                onSend('split', { unit: unit.id, count: clampedSplit });
-                onClearArmy();
-              }}
-            >
-              Split detachment ({kept} keep / {clampedSplit} detach)
-            </button>
-          </>
-        )}
-      </div>
-    );
-  };
 
   return (
     <aside className="right-panel">
@@ -210,29 +116,7 @@ export function RightPanel({
         <div className="report">
           <span className="eyebrow">ROUND {game.round} / FIELD DISPATCHES</span>
           <h3>{frame?.label}</h3>
-          <div className="battle-armies">
-            {displayUnits
-              .filter(u => !currentEvent || u.territory === currentEvent.from || u.territory === currentEvent.to)
-              .map(u => {
-                const owner = game.players.find(p => p.id === u.owner);
-                return (
-                  <div className="battle-army" key={u.id}>
-                    <strong style={{ color: owner?.color }}>
-                      {owner?.name} · {u.type} ×{u.count}
-                    </strong>
-                    <div className="health">
-                      <i style={{ width: `${u.health}%` }} />
-                    </div>
-                    <span>{u.health.toFixed(2)}% health</span>
-                    <CombatStats
-                      u={u}
-                      entrenched={!frame?.label.startsWith('Retreats') && game.orders[u.id]?.kind === 'defend'}
-                      onOwnCapital={!isBorderClashFrame && isOnOwnCapital(game, u, displayTerritories)}
-                    />
-                  </div>
-                );
-              })}
-          </div>
+          <p className="muted">Click any formation on the map to inspect its live strength and health.</p>
           <div aria-live="polite">
             {changedUnits.map(u => {
               const old = previousFrame!.units.find(v => v.id === u.id)!;
@@ -334,64 +218,16 @@ export function RightPanel({
             </span>
           </div>
 
-          {ownUnits.map(u => {
-            const ord = phase === 'plan' ? game.orders[u.id] : undefined;
-            const badge = orderLabel(ord, game.territories);
-            return (
-              <button
-                key={u.id}
-                className={'unit-card ' + (army === u.id ? 'active' : '')}
-                onClick={() => onChooseArmy(u)}
-              >
-                <Icon type={u.type} size={30} />
-                <div>
-                  <strong>
-                    {u.type}
-                    <span>×{u.count}</span>
-                  </strong>
-                  <div className="health">
-                    <i style={{ width: `${u.health}%` }} />
-                  </div>
-                  <small>
-                    {Math.round(u.health)}% HEALTH ·{' '}
-                    {u.fed
-                      ? 'FED'
-                      : phase === 'gather'
-                        ? 'NEEDS RATIONS'
-                        : `${Math.round(rationMultiplier(u.ration) * 100)}% ATTACK`}
-                  </small>
-                  {badge && <div className="order-badge">{badge}</div>}
-                  <CombatStats
-                    u={u}
-                    entrenched={phase === 'plan' && ord?.kind === 'defend'}
-                    onOwnCapital={isOnOwnCapital(game, u, displayTerritories)}
-                  />
-                </div>
-              </button>
-            );
-          })}
-
-          {enemyUnits.map(u => {
+          {sectorUnits.map(u => {
             const owner = game.players.find(p => p.id === u.owner);
-            return (
-              <div key={u.id} className="unit-card enemy-intel">
-                <Icon type={u.type} size={30} />
-                <div>
-                  <strong>
-                    <span style={{ color: owner?.color }}>
-                      {owner?.name} · {u.type}
-                    </span>
-                    <span>×{u.count}</span>
-                  </strong>
-                  <div className="health">
-                    <i style={{ width: `${u.health}%` }} />
-                  </div>
-                  <small>SCOUTED GARRISON · {Math.round(u.health)}% HEALTH</small>
-                  <CombatStats u={u} onOwnCapital={isOnOwnCapital(game, u, displayTerritories)} />
-                </div>
-              </div>
-            );
+            return <button key={u.id} className={'garrison-selector ' + (army === u.id ? 'active' : '')}
+              onClick={() => onChooseArmy(u)}>
+              <Icon type={u.type} size={24} />
+              <span><strong>{u.type} ×{u.count}</strong><small>{owner?.name} · {Math.round(u.health)}% health</small></span>
+              <span aria-hidden="true">↗</span>
+            </button>;
           })}
+          {sectorUnits.length > 0 && <p className="muted">Click a formation to open its command card.</p>}
 
           {!ownUnits.length && !enemyUnits.length && (
             <p className="muted">
@@ -401,48 +237,6 @@ export function RightPanel({
                   ? 'Only your territories are visible during Gather.'
                   : 'Sector is beyond adjacent-tile visibility. Capture a neighboring territory to scout it.'}
             </p>
-          )}
-
-          {unit && unit.owner === player && phase === 'plan' && (
-            <div className="actions">
-              <div className="section-label">ISSUE ORDER</div>
-              <div className="segmented">
-                <button disabled={locked} className={mode === 'move' ? 'active' : ''} onClick={() => onSetMode('move')}>
-                  Move / attack
-                </button>
-                {unit.type === 'artillery' && (
-                  <button
-                    disabled={locked}
-                    className={mode === 'bombard' ? 'active' : ''}
-                    onClick={() => onSetMode('bombard')}
-                  >
-                    Bombard
-                  </button>
-                )}
-              </div>
-              <p className="muted">
-                {mode === 'move'
-                  ? `Attack / neutral move: ¤ ${moveCost(unit)} · Friendly transfer: free.`
-                  : 'Select an adjacent territory. Fires after movement (×1.5 vs tanks).'}
-              </p>
-              <button
-                className={'secondary ' + (game.orders[unit.id]?.kind === 'defend' ? 'entrenched-btn' : '')}
-                disabled={locked}
-                onClick={() => {
-                  onSend('order', { unit: unit.id, kind: 'defend', target: unit.territory });
-                  onClearArmy();
-                }}
-              >
-                {game.orders[unit.id]?.kind === 'defend'
-                  ? 'Holding & entrenched ✓'
-                  : 'Hold & defend (+20% · −25% bombard)'}
-              </button>
-              {game.orders[unit.id] && (
-                <button className="text-button" disabled={locked} onClick={() => onSend('cancel', { unit: unit.id })}>
-                  Cancel current order
-                </button>
-              )}
-            </div>
           )}
 
           {phase === 'gather' && territory.owner === player && (
@@ -491,46 +285,7 @@ export function RightPanel({
                 </p>
               )}
 
-              {unit && unit.owner === player && (
-                <>
-                  <div className="section-label">ARMY RATIONS</div>
-                  <div className="ration-buttons">
-                    {([0.5, 1, 1.5] as const).map((r, i) => (
-                      <button
-                        key={r}
-                        disabled={locked || unit.fed}
-                        onClick={() => onSend('feed', { unit: unit.id, ration: r })}
-                      >
-                        <b>{['Minimum', 'Normal', 'Extra'][i]}</b>
-                        <small>{Math.ceil(unit.count * r)} food</small>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="muted">
-                    {unit.fed ? 'Rations allocated for this round.' : 'Minimum: reduced attack. Extra: +20 health.'}
-                  </p>
-                  <button
-                    className="secondary"
-                    disabled={locked || unit.fed}
-                    onClick={() => onSend('reinforce', { unit: unit.id, count: amount })}
-                  >
-                    Reinforce +{amount} troops
-                  </button>
-                  {ownUnits
-                    .filter(u => u.id !== unit.id && u.type === unit.type && !u.fed)
-                    .map(u => (
-                      <button
-                        className="secondary"
-                        key={u.id}
-                        disabled={locked || unit.fed}
-                        onClick={() => onSend('merge', { unit: unit.id, other: u.id })}
-                      >
-                        Merge with {u.count} {u.type}
-                      </button>
-                    ))}
-                  {renderSplitControls()}
-                </>
-              )}
+
             </div>
           )}
         </div>

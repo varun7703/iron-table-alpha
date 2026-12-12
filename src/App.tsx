@@ -9,6 +9,8 @@ import { LeftPanel } from './components/LeftPanel';
 import { ExitModal, ManualModal } from './components/Modals';
 import { RightPanel } from './components/RightPanel';
 import { TopBar } from './components/TopBar';
+import { UnitCommandCard } from './components/UnitCommandCard';
+import './unit-formations.css';
 import { websocketURL } from './connection';
 import posthog, { isPosthogEnabled, posthogGameLogger } from './posthog';
 import type { Game, Territory, Unit } from './types';
@@ -317,6 +319,9 @@ export function App() {
   const motion =
     frame && beforeFrame && game ? sampleBattle(beforeFrame, frame, frameT, game.territories, reducedMotion) : undefined;
   const displayUnits = motion?.units || game?.units || [];
+  useEffect(() => {
+    if (army && !displayUnits.some(u => u.id === army)) setArmy('');
+  }, [army, displayUnits]);
   const displayTerritories =
     game?.territories.map(t => (frame ? { ...t, owner: motion ? motion.owners[t.id] : frame.owners[t.id] } : t)) || [];
   const previousFrame = beforeFrame;
@@ -369,6 +374,7 @@ export function App() {
       };
 
   function chooseArmy(u: Unit) {
+    setSelected(u.territory);
     setArmy(u.id);
     setMode(u.type === 'artillery' ? 'bombard' : 'move');
     setRightTab('sector');
@@ -385,7 +391,7 @@ export function App() {
       setSelected(t.id);
       return;
     }
-    if (phase === 'plan' && !locked && unit && unit.owner === player && unit.territory !== t.id) {
+    if (phase === 'plan' && !locked && unit && unit.owner === player && unit.territory !== t.id && game?.territories[unit.territory]?.neighbors.includes(t.id)) {
       send('order', { unit: unit.id, kind: mode, target: t.id });
       setArmy('');
       return;
@@ -521,6 +527,7 @@ export function App() {
               econ={econ}
               onAddBot={() => send('addBot')}
               onStart={() => send('start')}
+              onRerollMap={() => { send('rerollMap'); setSelected(null); setArmy(''); }}
             />
             <BattlefieldMap
               game={game}
@@ -569,27 +576,27 @@ export function App() {
               locked={locked}
               econ={econ}
               territory={territory}
-              unit={unit}
               army={army}
-              mode={mode}
               amount={amount}
               rightTab={rightTab}
               frame={frame}
               previousFrame={previousFrame}
               displayUnits={displayUnits}
-              displayTerritories={displayTerritories}
               visibleEvents={visibleEvents}
-              currentEvent={currentEvent}
               changedUnits={changedUnits}
               destroyedUnits={destroyedUnits}
               onSetRightTab={setRightTab}
               onChooseArmy={chooseArmy}
-              onClearArmy={() => setArmy('')}
-              onSetMode={setMode}
               onSetAmount={setAmount}
               onSend={send}
             />
           </div>
+          {unit && !help && !exitOpen && <UnitCommandCard
+            key={unit.id} game={game} unit={unit} player={player} phase={phase} locked={locked} mode={mode}
+            territories={displayTerritories} units={displayUnits} borderClash={Boolean(frame?.label.startsWith('Border clashes'))}
+            retreating={Boolean(frame?.label.startsWith('Retreats'))}
+            onClose={() => setArmy('')} onSetMode={setMode} onSend={send}
+          />}
         </>
       )}
     </div>

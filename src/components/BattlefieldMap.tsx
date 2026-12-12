@@ -1,7 +1,10 @@
 import React from 'react';
 import { BattleEffects, GatherEffects } from '../GameAnimations';
 import type { BattleFrame, Game, GameEvent, Player, Territory, Unit } from '../types';
-import { Icon } from './Icons';
+import { ArmyFormation, ArmySymbols } from './ArmyFormation';
+import { MapNavigation } from './MapNavigation';
+import { useMapNavigation } from '../useMapNavigation';
+import '../map-navigation.css';
 
 const PHASE_INFO: Record<string, [string, string]> = {
   roll: ['Roll for initiative', 'Commanders roll one at a time. Tied results are rerolled.'],
@@ -20,11 +23,10 @@ const PHASE_INFO: Record<string, [string, string]> = {
   finished: ['The campaign has ended', 'Victory Points (Territories + 2 × Capitals) decide the victor.'],
 };
 
-function badgeRowX(centerX: number, slot: number, totalSlots: number): number {
-  const count = Math.min(4, Math.max(1, totalSlots));
-  const stride = 26;
-  const width = (count - 1) * stride + 24;
-  return centerX - width / 2 + (slot % 4) * stride;
+function formationSlot(centerX: number, centerY: number, slot: number, total: number) {
+  const columns = Math.min(3, Math.max(1, total));
+  return { x: centerX + (slot % 3 - (columns - 1) / 2) * 36,
+    y: centerY + (total > 3 ? -12 : 7) + Math.floor(slot / 3) * 40 };
 }
 
 export function BattlefieldMap({
@@ -94,6 +96,8 @@ export function BattlefieldMap({
   onClickTerritory: (t: Territory) => void;
   onSelectArmy: (tId: number, u: Unit) => void;
 }) {
+  const navigation = useMapNavigation(game.mapSeed);
+  const camera = navigation.camera;
   const totalFrames = Math.max(1, game.timeline?.length || 1);
   // While paused at settled end-of-frame (frameT >= 1), render settled units inside their destination tile row.
   const settled = phase === 'simulate' && scrubPaused && frameT >= 1;
@@ -125,54 +129,32 @@ export function BattlefieldMap({
   }
 
   const renderBadge = (u: Unit, tx: number, ty: number) => {
-    const entrenched =
-      (phase === 'plan' || (phase === 'simulate' && !frame?.label.startsWith('Retreats'))) &&
-      game.orders[u.id]?.kind === 'defend';
-    const recoil =
-      phase === 'simulate' &&
-      frame?.label.startsWith('Bombardment') &&
-      game.orders[u.id]?.kind === 'bombard' &&
-      frameT > 0.12 &&
-      frameT < 0.26 &&
-      !reducedMotion
-        ? 5 * (1 - (frameT - 0.12) / 0.14)
-        : 0;
-    const ownerColor = game.players.find(p => p.id === u.owner)?.color;
-    const canSelectBadge = phase !== 'simulate' && u.owner === player;
-
-    return (
-      <g
-        key={u.id}
-        transform={`translate(${tx - recoil},${ty})`}
-        className={
-          'army-marker ' +
-          (army === u.id && phase !== 'simulate' ? 'chosen ' : '') +
-          (entrenched ? 'entrenched' : '')
-        }
-        onClick={e => {
-          if (canSelectBadge) {
-            e.stopPropagation();
-            onSelectArmy(u.territory, u);
-          }
-        }}
-      >
-        <rect width="24" height="24" rx="4" fill={ownerColor} />
-        <g transform="translate(2 1)">
-          <Icon type={u.type} size={18} />
-        </g>
-        {entrenched && (
-          <path
-            className="entrench-shield"
-            d="M20 -2l3.5 1.2v3c0 2.2-1.5 3.8-3.5 4.5-2-.7-3.5-2.3-3.5-4.5v-3z"
-          />
-        )}
-        <text x="22" y="24">
-          {u.count}
-        </text>
-        <rect className="unit-health-track" x="0" y="29" width="24" height="3" />
-        <rect className="unit-health-fill" x="0" y="29" width={(24 * u.health) / 100} height="3" />
+    const entrenched = (phase === 'plan' || (phase === 'simulate' && !frame?.label.startsWith('Retreats'))) && game.orders[u.id]?.kind === 'defend';
+    const old = beforeFrame?.units.find(v => v.id === u.id);
+    const damaged = phase === 'simulate' && Boolean(old && (u.health < old.health || u.count < old.count)) && frameT >= .62 && frameT < .9;
+    const firing = phase === 'simulate' && (
+      (frame?.label.startsWith('Bombardment') && game.orders[u.id]?.kind === 'bombard') ||
+      frameEvents.some(e => e.kind === 'battle' && (e.to === u.territory || e.from === u.territory)));
+    const owner = game.players.find(p => p.id === u.owner);
+    const select = () => onSelectArmy(u.territory, u);
+    return <g key={u.id} transform={`translate(${tx},${ty})`} className={'formation-marker ' + (army === u.id ? 'chosen ' : '') + (entrenched ? 'entrenched' : '')}
+      role="button" tabIndex={0} aria-label={`${owner?.name || 'Commander'} ${u.type}, ${u.count} troops, ${Math.round(u.health)} percent health`}
+      aria-pressed={army === u.id} aria-haspopup="dialog" data-unit-id={u.id}
+      onClick={e => { e.stopPropagation(); select(); }}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); select(); } }}>
+      <title>{u.type} ×{u.count} · {Math.round(u.health)}% health · Click to inspect</title>
+      <rect className="formation-hitbox" x="-18" y="-12" width="36" height="40" rx="8" />
+      <ellipse className="formation-selection" cy="17" rx="18" ry="10" />
+      <ArmyFormation unit={u} color={owner?.color || '#97ab78'} moving={Boolean(u.moving)} firing={firing}
+        damaged={damaged} t={frameT} reduced={reducedMotion} paused={scrubPaused} />
+      <g className="formation-counter" transform="translate(0 -9)">
+        <rect x="-14" y="-7" width="28" height="13" rx="4" fill={owner?.color || '#52664d'} />
+        <text textAnchor="middle" y="3">{u.count}</text>
       </g>
-    );
+      {entrenched && <path className="entrench-shield" d="M13-11l3 1v3c0 2-1.5 3-3 4-1.5-1-3-2-3-4v-3z" />}
+      <rect className="formation-health-track" x="-13" y="27" width="26" height="2.5" rx="1.2" />
+      <rect className="formation-health-fill" x="-13" y="27" width={26 * u.health / 100} height="2.5" rx="1.2" fill={u.health < 35 ? '#ec9879' : '#d9e3b1'} />
+    </g>;
   };
 
   return (
@@ -193,7 +175,9 @@ export function BattlefieldMap({
               : `WAITING FOR ${draftTurnPlayer.name.toUpperCase()} (${draftPickNumber}/4)`}
           </span>
         ) : (
-          <span className="map-badge">24 SECTORS / ALPHA MAP</span>
+          <span className="map-badge" title={game.mapSeed ? `Map seed: ${game.mapSeed}` : undefined}>
+            {game.territories.length} SECTORS / {game.mapSeed ? `MAP ${game.mapSeed.slice(0, 8).toUpperCase()}` : 'ALPHA MAP'}
+          </span>
         )}
       </div>
 
@@ -276,12 +260,23 @@ export function BattlefieldMap({
           </div>
         )}
 
+        <div className="map-viewport">
         <svg
-          className={'map ' + (phase === 'simulate' ? 'simulating' : '') + (reducedMotion ? ' motion-reduced' : '')}
+          ref={navigation.svg}
+          {...navigation.handlers}
+          tabIndex={0}
+          aria-describedby="map-navigation-help"
+          data-map-zoom={camera.zoom.toFixed(3)}
+          data-map-x={camera.x.toFixed(2)}
+          data-map-y={camera.y.toFixed(2)}
+          style={{ '--map-label-scale': 1 / Math.sqrt(camera.zoom) } as React.CSSProperties}
+          className={'map navigable-map ' + (navigation.dragging ? 'is-panning ' : '') + (phase === 'simulate' ? 'simulating' : '') + (reducedMotion ? ' motion-reduced' : '')}
           viewBox="0 0 880 640"
           role="img"
           aria-label="Interactive territory map"
         >
+          <g className="map-world" transform={`translate(${-camera.x * camera.zoom} ${-camera.y * camera.zoom}) scale(${camera.zoom})`}>
+          <ArmySymbols />
           <defs>
             <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
               <path d="M24 0H0V24" fill="none" stroke="#a9ab95" strokeWidth=".4" opacity=".3" />
@@ -347,14 +342,14 @@ export function BattlefieldMap({
                   fillOpacity={visible ? 0.58 : 0.92}
                 />
                 {hasCapital && visible && (
-                  <text x={t.x} y={t.y - 36} className="capital-marker">
+                  <text x={t.x} y={t.y - 53} className="capital-marker">
                     ★ CAPITAL
                   </text>
                 )}
-                <text x={t.x} y={t.y - 19} className="territory-name">
+                <text x={t.x} y={t.y - 35} className="territory-name">
                   {t.name}
                 </text>
-                <text x={t.x} y={t.y + 1} className={'production ' + (!visible ? 'fogged-yield' : '')}>
+                <text x={t.x} y={t.y - 23} className={'production ' + (!visible ? 'fogged-yield' : '')}>
                   {t.resource === 'food' ? '♧' : '⬡'} {t.yield}
                 </text>
                 {stationaryHere.map((u, i) => {
@@ -363,7 +358,8 @@ export function BattlefieldMap({
                   const count = stable ? stable.total : stationaryHere.length;
                   const cx = settled ? t.x : (u.motionX ?? t.x);
                   const cy = settled ? t.y : (u.motionY ?? t.y);
-                  return renderBadge(u, badgeRowX(cx, slot, count), cy + 10);
+                  const pos = formationSlot(cx, cy, slot, count);
+                  return renderBadge(u, pos.x, pos.y);
                 })}
               </g>
             );
@@ -378,11 +374,8 @@ export function BattlefieldMap({
                 const sameDestGroup = movingUnits.filter(v => (v.destTerritory ?? v.territory) === dest);
                 const groupSlot = sameDestGroup.findIndex(v => v.id === u.id);
                 const slot = groupSlot >= 0 ? groupSlot : idx;
-                return renderBadge(
-                  u,
-                  badgeRowX(u.motionX ?? tile.x, slot, sameDestGroup.length),
-                  (u.motionY ?? tile.y) - 6,
-                );
+                const pos = formationSlot(u.motionX ?? tile.x, u.motionY ?? tile.y, slot, sameDestGroup.length);
+                return renderBadge(u, pos.x, pos.y);
               })}
             </g>
           )}
@@ -453,9 +446,14 @@ export function BattlefieldMap({
             <text y="-38">N</text>
           </g>
           <text x="85" y="595" className="map-caption">
-            IRON TABLE CARTOGRAPHIC OFFICE — SECTOR SURVEY 01
+            IRON TABLE CARTOGRAPHIC OFFICE — {game.mapSeed ? `SURVEY ${game.mapSeed.toUpperCase()}` : 'SECTOR SURVEY 01'}
           </text>
+          </g>
         </svg>
+        <MapNavigation camera={camera} territories={displayTerritories} players={game.players}
+          onZoom={navigation.zoomBy} onFit={navigation.reset} onCenter={navigation.centerOn} />
+        <p id="map-navigation-help" className="map-navigation-help">Drag to pan · Scroll or pinch to zoom · + / − · 0 to fit</p>
+        </div>
       </div>
 
       <div className="map-footer">
@@ -470,7 +468,7 @@ export function BattlefieldMap({
             ? mode === 'bombard'
               ? `Select an adjacent target to bombard with ${unit.type}`
               : `Select an adjacent target to move ${unit.type}`
-            : 'Click a territory to inspect'}
+            : 'Click a formation for details & commands'}
         </span>
       </div>
 

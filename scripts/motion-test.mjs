@@ -1,6 +1,26 @@
 import assert from 'node:assert/strict';
 import { sampleBattle } from '../src/battleMotion.ts';
 import { calcEconomy, isOnOwnCapital, moveCost, strength, unitCost } from '../src/combat.ts';
+import { centerCamera, constrainCamera, FIT_MAP, MAP_HEIGHT, MAP_WIDTH, panCamera, zoomCamera } from '../src/mapCamera.ts';
+
+// Navigation must keep the pointed-to location fixed while zooming, remain
+// bounded at every zoom level, and translate drag distances in screen space.
+const camera = { x: 100, y: 90, zoom: 2 };
+const anchor = { x: 230, y: 180 };
+const zoomed = zoomCamera(camera, 4, anchor);
+assert.equal(zoomed.x + anchor.x / zoomed.zoom, camera.x + anchor.x / camera.zoom);
+assert.equal(zoomed.y + anchor.y / zoomed.zoom, camera.y + anchor.y / camera.zoom);
+assert.deepEqual(zoomCamera(zoomed, 2, anchor), camera);
+assert.deepEqual(panCamera(camera, { x: 80, y: -40 }), { x: 60, y: 110, zoom: 2 });
+assert.deepEqual(constrainCamera({ x: -100, y: -100, zoom: .1 }), FIT_MAP);
+assert.equal(constrainCamera({ x: 10000, y: 10000, zoom: 100 }).zoom, 6);
+assert.deepEqual(centerCamera(camera, { x: 0, y: 0 }), { x: 0, y: 0, zoom: 2 });
+for (let zoom = 1; zoom <= 6; zoom += .125) {
+  for (const point of [{ x: 0, y: 0 }, { x: MAP_WIDTH, y: MAP_HEIGHT }, { x: 440, y: 320 }]) {
+    const c = centerCamera({ ...FIT_MAP, zoom }, point);
+    assert(c.x >= 0 && c.y >= 0 && c.x + MAP_WIDTH / zoom <= MAP_WIDTH + 1e-8 && c.y + MAP_HEIGHT / zoom <= MAP_HEIGHT + 1e-8);
+  }
+}
 
 // 1. Battle motion interpolation & moving flag (for snap-free badge rendering)
 const u = { id: 'a', owner: 'p', type: 'tank', territory: 0, count: 5, health: 100, ration: 1, fed: true };

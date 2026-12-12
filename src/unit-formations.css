@@ -1,0 +1,83 @@
+/* Miniature formations use shared SVG symbols, with exact stack counts above them. */
+.formation-marker { cursor: pointer; outline: none; filter: drop-shadow(0 2px 1px #1a2b2533); }
+.formation-hitbox { fill: transparent; stroke: none; pointer-events: all; }
+.formation-marker > :not(.formation-hitbox) { pointer-events: none; }
+.formation-selection { fill: #f7e2aa12; stroke: #f5dfa6; stroke-width: 1.5; opacity: 0; }
+.formation-marker:hover .formation-selection, .formation-marker:focus-visible .formation-selection { opacity: .7; }
+.formation-marker.chosen .formation-selection { opacity: 1; stroke-width: 2; fill: #f5dfa625; stroke-dasharray: 4 2; }
+.formation-counter rect { stroke: #eee1b8; stroke-width: .7; }
+.formation-counter text { fill: #fff8df; stroke: #142c28; stroke-width: 1.9; paint-order: stroke; font: 700 10px 'Barlow Condensed', sans-serif; }
+.formation-health-track { fill: #24382c; stroke: #e6deb22b; stroke-width: .5; }
+.formation-health-fill { transition: width .12s linear; }
+.formation-marker.entrenched .formation-selection { opacity: .65; stroke: #e7cf8d; }
+.army-formation.is-hit { filter: brightness(1.6) sepia(.35); }
+.formation-smoke { animation: miniature-smoke 2.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.formation-smoke { animation-play-state: inherit; }
+.miniature-left-leg { transform: rotate(var(--march-step, 0deg)); transform-origin: 0 1px; }
+.miniature-right-leg { transform: rotate(calc(-1 * var(--march-step, 0deg))); transform-origin: 0 1px; }
+.miniature-track { stroke-dashoffset: var(--track-offset, 0); }
+.unit-command-card {
+  position: fixed; z-index: 45; right: 24px; bottom: 24px;
+  width: 370px; max-width: calc(100vw - 32px); max-height: min(760px, calc(100dvh - 130px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: linear-gradient(145deg, #24382f, #15271f 70%); color: #eee5cb;
+  border: 1px solid #c2ae7d85; border-top: 3px solid var(--unit-color);
+  border-radius: 16px; box-shadow: 0 24px 70px #071a13a8, 0 0 0 4px #10241b30;
+  animation: command-card-enter .18s ease-out;
+}
+.unit-command-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #0c1d1855; border-bottom: 1px solid #c9bc9630; }
+.unit-command-header .eyebrow { color: #c2c5a0; font-size: 11px; letter-spacing: 1.7px; }
+.unit-command-close { background: #ffffff08; border: 1px solid #d8c99444; color: #f3ead2; border-radius: 50%; width: 32px; height: 32px; padding: 0; font-size: 24px; line-height: 1; cursor: pointer; }
+.unit-command-close:hover { background: #ffffff18; }
+.unit-command-close:focus-visible { outline: 2px solid #f6d78b; outline-offset: 3px; }
+.unit-command-scroll { padding: 16px 20px 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8d9776 #192e25; }
+.unit-command-identity { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; }
+.unit-command-identity > svg { width: 88px; height: 80px; flex-shrink: 0; background: radial-gradient(ellipse, #71846355, transparent 70%); }
+.unit-command-identity .eyebrow { color: #b7bda0; display: block; font-size: 10px; line-height: 1.5; letter-spacing: .8px; }
+.unit-command-identity h2 { margin: 4px 0; text-transform: capitalize; font-family: 'Barlow Condensed', sans-serif; font-size: 29px; line-height: 1.1; }
+.unit-command-identity h2 span { color: #e9cf91; font-size: 26px; }
+.unit-command-identity small { color: #a9b7a1; font-size: 11px; }
+.unit-vitals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11px; letter-spacing: 1px; margin-bottom: 14px; }
+.unit-vitals strong { color: #dfe8bf; font-size: 14px; }
+.unit-vitals .health { width: 100%; height: 5px; margin: 0; }
+.unit-command-card .combat-stats { background: #0b1c1644; border: 1px solid #c7bf9830; border-radius: 8px; padding: 11px; font-size: 12px; line-height: 1.6; }
+.unit-command-card .combat-stats b { color: #e5d6ae; }
+.unit-command-card .combat-stats span { color: #b3bda5; }
+.unit-supply-status { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; color: #c6ccad; font-size: 12px; }
+.unit-supply-status > span { color: #e8ca8d; text-transform: capitalize; }
+.unit-card-note { color: #b1bea8; font-size: 12px; line-height: 1.65; margin: 10px 0; }
+.unit-command-actions { border-top: 1px solid #d0c39238; padding-top: 10px; margin-top: 14px; }
+.unit-command-actions .section-label { color: #b9c09f; margin: 12px 0 10px; font-size: 11px; }
+.unit-command-actions button { font-size: 13px; }
+.unit-command-actions button:disabled { cursor: not-allowed; opacity: .4; }
+.unit-command-actions input[type=number] { width: 100%; margin-top: 6px; }
+.unit-command-actions label { font-size: 11px; color: #c1c6a4; }
+.unit-command-actions .ration-buttons button { padding: 11px 6px; }
+.unit-command-actions .ration-buttons button small { margin-top: 4px; }
+.unit-command-actions .split-box { margin-top: 14px; }
+.unit-command-actions .split-box input { width: 100%; accent-color: #d4ba7e; margin: 10px 0; }
+.unit-destinations { display: grid; gap: 6px; margin: 10px 0; }
+.unit-destinations button { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid #82907066; border-radius: 6px; background: #344b3655; color: #e6dfc4; text-align: left; }
+.unit-destinations button:hover:not(:disabled) { border-color: #d5c28c; background: #485a3c; }
+.unit-destinations small { font-size: 10px; color: #d6c38d; }
+.unit-command-footer { flex-shrink: 0; padding: 11px 16px; color: #a9b89e; font-size: 11px; border-top: 1px solid #c8bf9429; background: #0c201977; }
+.garrison-selector { width: 100%; display: flex; align-items: center; gap: 10px; padding: 13px 10px; margin: 7px 0; background: #263c3055; border: 1px solid #78876c66; border-radius: 7px; color: #eee2c2; text-align: left; }
+.garrison-selector.active, .garrison-selector:hover { border-color: #d3bb7c; background: #41533a66; }
+.garrison-selector > span:nth-child(2) { flex: 1; }
+.garrison-selector strong { display: block; text-transform: capitalize; font-size: 14px; }
+.garrison-selector small { display: block; margin-top: 4px; color: #b0bfa5; font-size: 11px; }
+.game-fx, .moving-armies { isolation: isolate; }
+.moving-armies { pointer-events: auto; }
+@keyframes miniature-smoke { 0%, 100% { transform: translateY(0); opacity: .35; } 50% { transform: translateY(-2px); opacity: .6; } }
+@keyframes command-card-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 700px) {
+  .unit-command-card { bottom: max(10px, env(safe-area-inset-bottom)); right: 10px; width: min(350px, calc(100vw - 20px)); max-height: 64dvh; }
+  .unit-command-scroll { padding: 12px 16px 16px; }
+  .unit-command-identity > svg { height: 60px; width: 68px; }
+  .unit-command-identity h2 { font-size: 25px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .formation-smoke, .unit-command-card { animation: none; }
+  .formation-health-fill { transition: none; }
+}
+.map.motion-reduced .formation-smoke { animation: none; }

@@ -8,6 +8,31 @@ import (
 
 func fixture() *Game {
 	g := newGame("TEST01")
+	// Combat scenarios use an explicit grid graph so their intended opponents
+	// and resource incentives do not change with procedural geography. Random
+	// production maps are exercised separately across hundreds of seeds.
+	g.Territories = makeMap(0)
+	for i := range g.Territories {
+		neighbors := []int{}
+		if i%6 > 0 {
+			neighbors = append(neighbors, i-1)
+		}
+		if i%6 < 5 {
+			neighbors = append(neighbors, i+1)
+		}
+		if i >= 6 {
+			neighbors = append(neighbors, i-6)
+		}
+		if i < 18 {
+			neighbors = append(neighbors, i+6)
+		}
+		g.Territories[i].Neighbors = neighbors
+		g.Territories[i].Resource = "food"
+		if (i/6+i%6)%2 == 1 {
+			g.Territories[i].Resource = "iron"
+		}
+		g.Territories[i].Yield = 9
+	}
 	a := g.addPlayer("Alpha", false)
 	b := g.addPlayer("Bravo", false)
 	for i := range g.Territories {

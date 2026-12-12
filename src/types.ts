@@ -75,6 +75,7 @@ export type BattleFrame = {
 };
 
 export type Game = {
+  mapSeed?: string;
   rollIndex: number;
   timeline: BattleFrame[];
   simulationDuration: number;
