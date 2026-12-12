@@ -317,7 +317,7 @@ export function App() {
   const frame = game?.phase === 'simulate' ? game.timeline?.[frameIndex] : undefined;
   const beforeFrame = game?.phase === 'simulate' ? game.timeline?.[Math.max(0, frameIndex - 1)] : undefined;
   const motion =
-    frame && beforeFrame && game ? sampleBattle(beforeFrame, frame, frameT, game.territories, reducedMotion) : undefined;
+    frame && beforeFrame && game ? sampleBattle(beforeFrame, frame, frameT, game.territories, reducedMotion, game.crossings?.filter(c => c.readyRound <= game.round)) : undefined;
   const displayUnits = motion?.units || game?.units || [];
   useEffect(() => {
     if (army && !displayUnits.some(u => u.id === army)) setArmy('');
@@ -391,7 +391,7 @@ export function App() {
       setSelected(t.id);
       return;
     }
-    if (phase === 'plan' && !locked && unit && unit.owner === player && unit.territory !== t.id && game?.territories[unit.territory]?.neighbors.includes(t.id)) {
+    if (phase === 'plan' && !locked && unit && unit.owner === player && unit.territory !== t.id && !t.terrain && (mode === 'bombard' ? game?.territories[unit.territory]?.neighbors : (game?.territories[unit.territory]?.movementNeighbors ?? game?.territories[unit.territory]?.neighbors))?.includes(t.id)) {
       send('order', { unit: unit.id, kind: mode, target: t.id });
       setArmy('');
       return;

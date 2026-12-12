@@ -126,3 +126,13 @@ assert.equal(econ.hasBorderArmies, true);
 console.log(
   'PASS: movement interpolation, moving flag, impact-timed casualties, health interpolation, capture timing, destruction, reduced motion, capital defense/economy math, and immutable snapshots.',
 );
+
+// Crossing movement follows its geographical waypoint without stopping there.
+const crossingTiles = [{x:0,y:0},{x:100,y:0},{x:50,y:100}];
+const route = [{from:0,to:1,geo:2}];
+const onBridge = sampleBattle(before,after,.35,crossingTiles,false,route).units[0];
+assert(Math.abs(onBridge.motionX-50)<.001);
+assert(Math.abs(onBridge.motionY-100)<.001);
+assert.equal(onBridge.territory,0);
+assert.equal(sampleBattle(before,after,1,crossingTiles,false,route).units[0].territory,1);
+assert.equal(strength({...before.units[0],type:'engineer'}),0);

@@ -23,3 +23,5 @@
   .map-overview { width: 105px; bottom: 43px; left: 8px; }
   .map-navigation-help { left: 8px; bottom: 5px; max-width: calc(100% - 16px); font-size: 9px; }
 }
+
+.geo-label{font-size:7px;fill:#e4e2c5;letter-spacing:.6px;pointer-events:none;text-anchor:middle;font-weight:700;paint-order:stroke;stroke:#33483d;stroke-width:2px}.territory-name.compact-name{font-size:8px}.crossing-label{font-size:7px;fill:#fff0c2;text-anchor:middle;paint-order:stroke;stroke:#263a30;stroke-width:2px;font-weight:800}.crossing-building{opacity:.8}.crossing-controls{display:grid;gap:10px;padding:12px;background:#314b3a33;border:1px solid #a7b99055;border-radius:8px}.crossing-controls select{width:100%;min-height:40px;background:#21382d;color:#e8dfc0;border:1px solid #9caa8066;border-radius:5px;padding:6px;font:inherit}

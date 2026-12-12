@@ -26,6 +26,7 @@ function initialTabForPhase(phase?: string): ManualTab {
 }
 
 const UNIT_SPECS = [
+  { type: 'engineer' as const, name: 'Engineer', role: 'Movement Support', hp: 10, attackLabel: '0 · Noncombat', strongAgainst: 'Builds public crossings', note: 'Build crossing chooses a bridge over water or tunnel through mountains. Select a specific destination bordering the geographical tile. Opens next round; permanent and usable by everyone in both directions.' },
   {
     type: 'infantry' as const,
     name: 'Infantry',
@@ -300,7 +301,7 @@ export function ManualModal({ phase, onClose }: { phase?: string; onClose: () =>
                   <span>STEP 1 — OPENING SETUP</span>
                   <small>Played once before Round 1</small>
                 </div>
-                <p>Each lobby starts with a fresh 24-sector map: 12 food and 12 iron territories, all connected. The host can use <b>Generate new map</b> before starting to reroll the borders and resources. The map stays fixed throughout the match.</p>
+                <p>Each lobby starts with 50 tiles: 25–30 resource territories and the remaining smaller tiles randomly assigned to water or mountains. Counts, geography, and borders vary by seed. Geographical tiles cannot be held or occupied and produce no resources. Engineers can connect a chosen pair of bordering territories with a public crossing. The host can use <b>Generate new map</b> before starting to reroll the borders and resources. The map stays fixed throughout the match.</p>
                 <div className="setup-flow-grid">
                   <div className="flow-card">
                     <span className="flow-badge">⚄ ROLL</span>
@@ -386,7 +387,7 @@ export function ManualModal({ phase, onClose }: { phase?: string; onClose: () =>
                 </div>
                 <p>
                   Highest VP after <b>Round 20</b> wins (ties break on territories, then capitals). Holding all{' '}
-                  <b>24 sectors</b> ends the match immediately.
+                  <b>all resource territories</b> ends the match immediately.
                 </p>
               </div>
             </div>

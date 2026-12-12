@@ -37,9 +37,10 @@ func (g *Game) view(id string) map[string]any {
 	ts := make([]Territory, len(g.Territories))
 	copy(ts, g.Territories)
 	for i := range ts {
+		ts[i].MovementNeighbors = g.movementNeighbors(i)
 		ts[i].Visible = vis[i]
 		if vis[i] {
-			ts[i].Neutral = ts[i].Owner == ""
+			ts[i].Neutral = ts[i].Owner == "" && ts[i].Terrain == ""
 			ts[i].IsCapital = g.isCapitalSector(i) && !(g.Phase == "capital" && ts[i].Owner != id)
 		} else {
 			ts[i].Neutral = false
@@ -107,7 +108,21 @@ func (g *Game) view(id string) map[string]any {
 	if g.Phase == "simulate" {
 		simDuration = max(12, len(timeline)*3) * 1000
 	}
+	buildPlans := []BuildPlan{}
+	for _, plan := range g.BuildPlans {
+		if u := g.unit(plan.Unit); u != nil && u.Owner == id {
+			buildPlans = append(buildPlans, plan)
+		}
+	}
+	workingEngineers := []string{}
+	for _, u := range g.Units {
+		if u.Owner == id && g.busyEngineer(u.ID) {
+			workingEngineers = append(workingEngineers, u.ID)
+		}
+	}
 	return map[string]any{
+		"workingEngineers": workingEngineers,
+		"crossings":        g.Crossings, "buildPlans": buildPlans,
 		"rollIndex":          g.RollIndex,
 		"timeline":           timeline,
 		"simulationDuration": simDuration,

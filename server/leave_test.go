@@ -42,7 +42,7 @@ func TestLeaveDissolvesAndNeutralizes(t *testing.T) {
 	}
 }
 func TestLobbyLeaveAndColorReuse(t *testing.T) {
-	g := newGame("LOBBY")
+	g := scenarioGame("LOBBY")
 	a := g.addPlayer("A", false)
 	b := g.addPlayer("B", false)
 	g.leave(a.ID)
@@ -56,7 +56,7 @@ func TestLobbyLeaveAndColorReuse(t *testing.T) {
 }
 func TestDraftLeaveRespectsFourTileLimit(t *testing.T) {
 	for leaveAt := 0; leaveAt < 12; leaveAt++ {
-		g := newGame("DRAFT")
+		g := scenarioGame("DRAFT")
 		for i := 0; i < 3; i++ {
 			g.addPlayer("Commander", false)
 		}
@@ -86,7 +86,7 @@ func TestDraftLeaveRespectsFourTileLimit(t *testing.T) {
 	}
 }
 func TestCapitalLeaveAndRollLeave(t *testing.T) {
-	g := newGame("CAP")
+	g := scenarioGame("CAP")
 	a := g.addPlayer("A", false)
 	b := g.addPlayer("B", false)
 	c := g.addPlayer("C", false)
@@ -106,7 +106,7 @@ func TestCapitalLeaveAndRollLeave(t *testing.T) {
 	if g.Phase != "plan" || len(g.Units) != 8 {
 		t.Fatal("Departed commander blocked capital selection")
 	}
-	r := newGame("ROLL")
+	r := scenarioGame("ROLL")
 	x := r.addPlayer("X", false)
 	r.addPlayer("Y", false)
 	r.addPlayer("Z", false)
@@ -149,7 +149,7 @@ func TestLeaveAdvancesReadyCommanders(t *testing.T) {
 
 func TestBotCleanupAndMidPlanLeaveUnlocks(t *testing.T) {
 	// 1. Leaving when only bots remain clears orphaned bots so the server can evict the room.
-	g := newGame("BOTCLEAN")
+	g := scenarioGame("BOTCLEAN")
 	human := g.addPlayer("Human", false)
 	g.addPlayer("Bot 1", true)
 	g.addPlayer("Bot 2", true)

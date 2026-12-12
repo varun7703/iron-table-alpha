@@ -3,7 +3,7 @@ package main
 import "testing"
 
 func TestFourTilesAndCapital(t *testing.T) {
-	g := newGame("SETUP")
+	g := scenarioGame("SETUP")
 	a := g.addPlayer("A", false)
 	b := g.addPlayer("B", false)
 	g.command(a.ID, Command{Action: "start"})

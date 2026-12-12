@@ -11,6 +11,7 @@ export function CombatStats({
   entrenched?: boolean;
   onOwnCapital?: boolean;
 }) {
+  if (u.type === 'engineer') return <div className="combat-stats"><b>Combat strength: 0.00 · Noncombat support</b><span>Builds public bridges and tunnels. Cannot capture a territory alone.</span></div>;
   const tags: string[] = [];
   if (entrenched) tags.push('ENTRENCHED');
   if (onOwnCapital) tags.push('HQ +15%');

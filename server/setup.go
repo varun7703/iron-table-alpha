@@ -76,7 +76,7 @@ func (g *Game) chooseCapital(id string, target int) error {
 	if p == nil || g.Phase != "capital" || p.Capital >= 0 {
 		return fmt.Errorf("Capital selection is not available")
 	}
-	if target < 0 || target >= len(g.Territories) || g.Territories[target].Owner != id {
+	if target < 0 || target >= len(g.Territories) || (g.Territories[target].Owner != id || !g.land(target)) {
 		return fmt.Errorf("Choose one of your four drafted territories")
 	}
 	p.Capital = target

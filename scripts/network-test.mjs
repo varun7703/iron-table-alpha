@@ -83,7 +83,7 @@ try {
     picks.push(current.session.player);
     await current.wait(() => current.game.phase === 'draft');
     // Pick tiles from opposite corners so some territories are 2+ hops apart for LoS verification
-    const unclaimed = current.game.territories.filter(t => !t.owner);
+    const unclaimed = current.game.territories.filter(t => !t.owner && !t.terrain);
     const t = current === a ? unclaimed[0] : unclaimed[unclaimed.length - 1];
     await current.command('claim', { target: t.id });
     await Promise.all([
@@ -112,7 +112,9 @@ try {
 
   // Plan phase: 1-hop LoS (static yields visible everywhere, distant tiles fogged, private orders)
   await Promise.all([a.wait(() => a.game.phase === 'plan'), b.wait(() => b.game.phase === 'plan')]);
-  assert(a.game.territories.every(t => t.yield > 0 && (t.resource === 'food' || t.resource === 'iron')));
+  assert.equal(a.game.territories.length, 50);
+  assert(a.game.territories.filter(t => !t.terrain).length >= 25 && a.game.territories.filter(t => !t.terrain).length <= 30);
+  assert(a.game.territories.every(t => t.terrain ? t.yield === 0 && t.humans === 0 && t.currency === 0 : t.yield >= 6 && t.yield <= 12 && t.humans === 3 && t.currency === 8));
   assert(a.game.territories.some(t => !t.visible && t.owner === '' && !t.neutral));
   assert(a.game.units.every(u => u.owner === a.session.player || a.game.territories[u.territory].visible));
   assert.equal(a.game.units.filter(u => u.owner === a.session.player).length, 4);
@@ -128,18 +130,18 @@ try {
   const u = a.game.units.find(
     v =>
       v.owner === a.session.player &&
-      a.game.territories[v.territory].neighbors.some(n => a.game.territories[n].owner !== a.session.player),
+      a.game.territories[v.territory].movementNeighbors.some(n => a.game.territories[n].owner !== a.session.player),
   );
   assert(u);
-  const target = a.game.territories[u.territory].neighbors.find(n => a.game.territories[n].owner !== a.session.player);
+  const target = a.game.territories[u.territory].movementNeighbors.find(n => a.game.territories[n].owner !== a.session.player);
   const friendly = a.game.units.find(
     v =>
       v.owner === a.session.player &&
       v.id !== u.id &&
-      a.game.territories[v.territory].neighbors.some(n => a.game.territories[n].owner === a.session.player),
+      a.game.territories[v.territory].movementNeighbors.some(n => a.game.territories[n].owner === a.session.player),
   );
   if (friendly) {
-    const fTarget = a.game.territories[friendly.territory].neighbors.find(
+    const fTarget = a.game.territories[friendly.territory].movementNeighbors.find(
       n => a.game.territories[n].owner === a.session.player,
     );
     await a.command('order', { unit: friendly.id, kind: 'move', target: fTarget });

@@ -30,6 +30,8 @@ export function Icon({ type, size = 24 }: { type: string; size?: number }) {
           <circle cx="11" cy="24" r="5" />
           <path d="M11 24l9-12 8-8-3-3-9 9-7 11M15 23l13 5M20 12l4 4" />
         </>
+      ) : type === 'engineer' ? (
+        <><path d="M8 28l14-14a7 7 0 007-8l-5 5-4-4 5-5a7 7 0 00-9 8L3 23z" /><path d="M6 24l2 2" /></>
       ) : type === 'food' ? (
         <path d="M16 29V6M16 13C5 15 5 5 7 4c5 0 9 4 9 9zm0 8C5 23 5 13 7 12c5 0 9 4 9 9zm0-4c11 2 11-8 9-9-5 0-9 4-9 9z" />
       ) : type === 'iron' ? (

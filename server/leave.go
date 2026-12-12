@@ -17,6 +17,18 @@ func (g *Game) leave(id string) error {
 	if index < 0 {
 		return fmt.Errorf("Player not found")
 	}
+	for key, p := range g.BuildPlans {
+		if u := g.unit(p.Unit); u != nil && u.Owner == id {
+			delete(g.BuildPlans, key)
+		}
+	}
+	keepCrossings := []Crossing{}
+	for _, c := range g.Crossings {
+		if c.ReadyRound <= g.Round || c.Owner != id {
+			keepCrossings = append(keepCrossings, c)
+		}
+	}
+	g.Crossings = keepCrossings
 	name := g.Players[index].Name
 	setup := g.Phase == "lobby" || g.Phase == "roll" || g.Phase == "draft" || g.Phase == "capital"
 	unitIDs := map[string]bool{}

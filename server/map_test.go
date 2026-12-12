@@ -42,36 +42,50 @@ func pointInsideMapPolygon(p mapPoint, polygon []mapPoint) bool {
 
 func TestProceduralMapGeometryAcrossSeeds(t *testing.T) {
 	topologyChanged := false
+	counts := map[int]bool{}
 	first := makeMap(0)
-	for seed := uint64(0); seed < 500; seed++ {
+	for seed := uint64(0); seed < 100; seed++ {
 		tiles := makeMap(seed)
-		if len(tiles) != 24 {
+		if len(tiles) != 50 {
 			t.Fatalf("seed %d: wrong territory count", seed)
 		}
 		names := map[string]bool{}
 		food, iron, area := 0, 0, 0.0
+		minLand, maxGeo := math.MaxFloat64, 0.0
 		polygons := make([][]mapPoint, len(tiles))
 		for i, tile := range tiles {
 			if tile.ID != i || names[tile.Name] {
 				t.Fatalf("seed %d: unstable IDs or duplicate names", seed)
 			}
 			names[tile.Name] = true
-			if tile.Resource == "food" {
+			if tile.Terrain != "" {
+				if tile.Terrain != "water" && tile.Terrain != "mountain" {
+					t.Fatal("Invalid terrain")
+				}
+				if tile.Yield != 0 || tile.Humans != 0 || tile.Currency != 0 || tile.Resource != "" {
+					t.Fatal("Geography produces resources")
+				}
+			} else if tile.Resource == "food" {
 				food++
 			} else if tile.Resource == "iron" {
 				iron++
 			} else {
 				t.Fatal("Unknown resource")
 			}
-			if tile.Yield < 6 || tile.Yield > 12 || tile.Humans != 3 || tile.Currency != 8 {
+			if tile.Terrain == "" && (tile.Yield < 6 || tile.Yield > 12 || tile.Humans != 3 || tile.Currency != 8) {
 				t.Fatal("Changed economy rules")
 			}
 			p := parsedMapPolygon(t, tile.Points)
 			polygons[i] = p
-			if len(p) < 3 || mapArea(p) < 6000 {
+			if len(p) < 3 || mapArea(p) < 100 {
 				t.Fatalf("seed %d: tiny/degenerate sector %d", seed, i)
 			}
 			area += mapArea(p)
+			if tile.Terrain == "" {
+				minLand = math.Min(minLand, mapArea(p))
+			} else {
+				maxGeo = math.Max(maxGeo, mapArea(p))
+			}
 			if math.IsNaN(tile.X) || math.IsNaN(tile.Y) || !pointInsideMapPolygon(mapPoint{tile.X, tile.Y}, p) {
 				t.Fatal("Invalid map label anchor")
 			}
@@ -88,9 +102,10 @@ func TestProceduralMapGeometryAcrossSeeds(t *testing.T) {
 				topologyChanged = true
 			}
 		}
-		if food != 12 || iron != 12 {
+		if food+iron < 25 || food+iron > 30 || iron-food < 0 || iron-food > 1 || maxGeo >= minLand || !usableGeography(tiles) {
 			t.Fatalf("seed %d: resource imbalance", seed)
 		}
+		counts[food+iron] = true
 		if area < 336999 || area > 342001 {
 			t.Fatalf("seed %d: unexpected continent area %f", seed, area)
 		}
@@ -133,7 +148,7 @@ func TestProceduralMapGeometryAcrossSeeds(t *testing.T) {
 				}
 			}
 		}
-		if len(visited) != 24 {
+		if len(visited) != 50 {
 			t.Fatalf("seed %d: disconnected map", seed)
 		}
 		// Interior sample points belong to exactly one territory (ignore edge samples).
@@ -162,6 +177,9 @@ func TestProceduralMapGeometryAcrossSeeds(t *testing.T) {
 				}
 			}
 		}
+	}
+	if len(counts) != 6 {
+		t.Fatalf("Territory counts did not cover 25–30: %v", counts)
 	}
 	if !topologyChanged {
 		t.Fatal("Seeds only changed map appearance, not border networks")

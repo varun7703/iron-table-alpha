@@ -65,7 +65,7 @@ func TestDisconnectExpiryNeutralizesAndRetainsConnectedPlayer(t *testing.T) {
 	}
 }
 func TestAllDisconnectedRoomExpiresAndDuplicateSocketDoesNotStartTimer(t *testing.T) {
-	g := newGame("ROOM")
+	g := scenarioGame("ROOM")
 	p := g.addPlayer("Human", false)
 	g.addPlayer("Bot", true)
 	h := testHub(g)

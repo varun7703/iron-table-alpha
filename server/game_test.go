@@ -7,11 +7,11 @@ import (
 )
 
 func fixture() *Game {
-	g := newGame("TEST01")
+	g := scenarioGame("TEST01")
 	// Combat scenarios use an explicit grid graph so their intended opponents
 	// and resource incentives do not change with procedural geography. Random
 	// production maps are exercised separately across hundreds of seeds.
-	g.Territories = makeMap(0)
+	g.Territories = scenarioTerritories()
 	for i := range g.Territories {
 		neighbors := []int{}
 		if i%6 > 0 {
@@ -172,7 +172,7 @@ func TestArtilleryRangedAndRecruitment(t *testing.T) {
 	}
 }
 func TestDraftAndPhaseCycle(t *testing.T) {
-	g := newGame("TEST02")
+	g := scenarioGame("TEST02")
 	a := g.addPlayer("A", false)
 	g.addPlayer("B", true)
 	if e := g.command(a.ID, Command{Action: "start"}); e != nil {
@@ -241,7 +241,7 @@ func TestBorderCrossingAndFullCampaign(t *testing.T) {
 		t.Fatal("Crossing armies passed through each other")
 	}
 	for trial := 0; trial < 40; trial++ {
-		g = newGame("SOAK")
+		g = scenarioGame("SOAK")
 		for i := 0; i < 4; i++ {
 			g.addPlayer("Bot", true)
 		}
@@ -333,7 +333,7 @@ func TestStackSplitInvarianceAndChaffFix(t *testing.T) {
 
 func TestDefenderHoldsOnTieAndNeutralEval(t *testing.T) {
 	// Isolated incumbent defender tied in its sole territory must hold and survive.
-	g := newGame("TIE01")
+	g := scenarioGame("TIE01")
 	a := g.addPlayer("Attacker", false)
 	b := g.addPlayer("Defender", false)
 	for i := range g.Territories {
@@ -354,7 +354,7 @@ func TestDefenderHoldsOnTieAndNeutralEval(t *testing.T) {
 	}
 
 	// Tied attackers entering a neutral territory both retreat and leave it neutral.
-	g2 := newGame("TIE02")
+	g2 := scenarioGame("TIE02")
 	p1 := g2.addPlayer("One", false)
 	p2 := g2.addPlayer("Two", false)
 	g2.Territories[0].Owner = p1.ID
@@ -370,7 +370,7 @@ func TestDefenderHoldsOnTieAndNeutralEval(t *testing.T) {
 	}
 
 	// Unopposed capture emits an explicit capture event.
-	g3 := newGame("CAPEV")
+	g3 := scenarioGame("CAPEV")
 	c1 := g3.addPlayer("Vanguard", false)
 	g3.addPlayer("Rival", false)
 	g3.Territories[0].Owner = c1.ID

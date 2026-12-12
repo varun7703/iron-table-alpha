@@ -27,8 +27,8 @@ These fill decisions that were still open in the design conversation; they are a
 
 | Rule | Default |
 | --- | --- |
-| Map | 24 connected, hand-shaped quadrilateral sectors on a shared vertex mesh |
-| Production | Each sector yields 3 humans + 8 currency and fixed-at-match-start random 6–12 food or iron |
+| Map | 50 seeded polygon tiles: 25–30 resource territories, remaining smaller tiles are water or mountains |
+| Production | Each resource territory yields 3 humans + 8 currency and fixed-at-match-start random 6–12 food or iron |
 | Starting stock | 16 humans / 40 food / 16 iron / 60 currency |
 | Infantry | 1 human + 4 currency per troop (10 HP) |
 | Artillery | 2 humans + 4 currency + 4 iron per piece (14 HP) |
@@ -118,7 +118,7 @@ Army cards show current direct combat strength, matchup values, entrenchment sta
 
 ## Four-territory setup and capitals
 
-Each lobby gets a new seeded map with 24 irregular polygon sectors and a changing border network. Maps are connected, use 12 food and 12 iron sectors, and retain production of 6–12 food/iron, 3 humans, and 8 currency per sector. Names, resources, and yields are shuffled from the map seed. The host can click **Generate new map** in the lobby before starting; the map is fixed once dice rolling begins and is shared with all players and reconnecting seats. The survey ID on the map identifies the seed. Seeds reproduce geography and production, not dice rolls or an entire match.
+Each lobby gets a new seeded map with 50 irregular polygon tiles in the existing map footprint. A random 25–30 are resource territories, split evenly between food and iron (one extra iron territory when odd); the remainder are smaller water or mountain tiles. Counts, positions, borders, and production are deterministic for the seed. Resource territories retain production of 6–12 food/iron, 3 humans, and 8 currency each. Geography produces nothing and cannot be claimed, occupied, or used as a capital. The potential land graph stays connected through direct borders and buildable crossings. Names, resources, and yields are shuffled from the map seed. The host can click **Generate new map** in the lobby before starting; the map is fixed once dice rolling begins and is shared with all players and reconnecting seats. The survey ID on the map identifies the seed. Seeds reproduce geography and production, not dice rolls or an entire match.
 
 The server reveals one commander’s dice result every two seconds, rerolling ties. Highest roll drafts first. Players claim four tiles each in repeating order (`A → B → C → D → A → B → C → D`); remaining tiles are neutral, yield no player income until captured, and have no garrisons. Each commander then confirms one of their own four tiles as capital within 45 seconds (rival picks stay concealed until Round 1 starts; bots and AFK timeouts pick their most sheltered tile automatically). Holding your own capital yields +4 currency and +2 humans each Gather and grants +15% direct combat defense in destination battles (+38% stacked with Hold & defend). Each controlled capital (yours or captured) adds +2 VP to your final score. Starting infantry is placed only on drafted tiles. Normal movement into a neutral tile captures it during Simulate, subject to competing arrivals. Matches run for 20 rounds.
 
@@ -137,3 +137,9 @@ The header exit button opens a confirmation. Confirming surrenders the entire ma
 ## Disconnect grace period
 
 Idle-command room eviction is disabled. Losing a WebSocket connection starts a five-minute server-side timer for that player; reconnecting to the same seat cancels it. Remaining commanders see the offline countdown. At expiry the server removes only the disconnected player using surrender rules: dissolve armies, cancel orders, neutralize territories, remove the capital and readiness requirement. A room with a connected human is never disbanded for inactivity. When all human seats have expired or explicitly exited, the empty/bot-only room is removed. Server restarts still reset in-memory matches.
+
+### Engineers and public crossings
+
+Recruit engineers during Gather for 1 human and 4 currency per piece. They have 10 base HP, normal food upkeep and infantry movement costs, and zero combat strength; they cannot capture territory alone. During Plan, select an engineer on an owned territory, choose an adjacent geographical tile and one other normal territory bordering it, then **Build crossing**. Water automatically creates a bridge; mountains create a tunnel. There is no extra construction fee.
+
+Construction resolves after combat and opens in the following Plan (order in round 3 → opens round 4). The builder must survive and keep its origin through completion; its formation cannot be split, merged, or reinforced during construction, but can receive rations. Completed crossings are public, permanent and bidirectional, including after the builder leaves. Only the chosen territory pair is connected. A crossing is one normal movement order directly to the destination; armies never occupy geographical tiles. Movement costs, destination combat, and retreat rules apply. Crossings do not extend artillery range or Plan scouting.

@@ -25,8 +25,8 @@ const PHASE_INFO: Record<string, [string, string]> = {
 
 function formationSlot(centerX: number, centerY: number, slot: number, total: number) {
   const columns = Math.min(3, Math.max(1, total));
-  return { x: centerX + (slot % 3 - (columns - 1) / 2) * 36,
-    y: centerY + (total > 3 ? -12 : 7) + Math.floor(slot / 3) * 40 };
+  return { x: centerX + (slot % 3 - (columns - 1) / 2) * 27,
+    y: centerY + (total > 3 ? -7 : 5) + Math.floor(slot / 3) * 29 };
 }
 
 export function BattlefieldMap({
@@ -137,7 +137,7 @@ export function BattlefieldMap({
       frameEvents.some(e => e.kind === 'battle' && (e.to === u.territory || e.from === u.territory)));
     const owner = game.players.find(p => p.id === u.owner);
     const select = () => onSelectArmy(u.territory, u);
-    return <g key={u.id} transform={`translate(${tx},${ty})`} className={'formation-marker ' + (army === u.id ? 'chosen ' : '') + (entrenched ? 'entrenched' : '')}
+    return <g key={u.id} transform={`translate(${tx},${ty}) scale(.72)`} className={'formation-marker ' + (army === u.id ? 'chosen ' : '') + (entrenched ? 'entrenched' : '')}
       role="button" tabIndex={0} aria-label={`${owner?.name || 'Commander'} ${u.type}, ${u.count} troops, ${Math.round(u.health)} percent health`}
       aria-pressed={army === u.id} aria-haspopup="dialog" data-unit-id={u.id}
       onClick={e => { e.stopPropagation(); select(); }}
@@ -176,7 +176,7 @@ export function BattlefieldMap({
           </span>
         ) : (
           <span className="map-badge" title={game.mapSeed ? `Map seed: ${game.mapSeed}` : undefined}>
-            {game.territories.length} SECTORS / {game.mapSeed ? `MAP ${game.mapSeed.slice(0, 8).toUpperCase()}` : 'ALPHA MAP'}
+            {game.territories.length} TILES · {game.territories.filter(t => !t.terrain).length} TERRITORIES / {game.mapSeed ? `MAP ${game.mapSeed.slice(0, 8).toUpperCase()}` : 'ALPHA MAP'}
           </span>
         )}
       </div>
@@ -278,6 +278,8 @@ export function BattlefieldMap({
           <g className="map-world" transform={`translate(${-camera.x * camera.zoom} ${-camera.y * camera.zoom}) scale(${camera.zoom})`}>
           <ArmySymbols />
           <defs>
+            <pattern id="water-terrain" width="22" height="18" patternUnits="userSpaceOnUse"><rect width="22" height="18" fill="#527f88" /><path d="M0 7q5-4 11 0t11 0M-11 15q5-4 11 0t11 0t11 0" fill="none" stroke="#9ec5c4" strokeWidth="1" opacity=".5" /></pattern>
+            <pattern id="mountain-terrain" width="26" height="24" patternUnits="userSpaceOnUse"><rect width="26" height="24" fill="#787565" /><path d="M1 21L13 3l12 18z" fill="#a6a08a" stroke="#57594d" /><path d="M13 3l-4 7 4-2 4 2z" fill="#ded9bc" /></pattern>
             <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
               <path d="M24 0H0V24" fill="none" stroke="#a9ab95" strokeWidth=".4" opacity=".3" />
             </pattern>
@@ -310,8 +312,8 @@ export function BattlefieldMap({
             const owner = game.players.find(p => p.id === t.owner);
             const visible = t.visible;
             const targetable =
-              phase === 'plan' && !locked && Boolean(unit) && game.territories[unit!.territory]?.neighbors.includes(t.id);
-            const claimable = isMyDraftTurn && !t.owner;
+              phase === 'plan' && !locked && !t.terrain && Boolean(unit) && (mode === 'bombard' ? game.territories[unit!.territory]?.neighbors : (game.territories[unit!.territory]?.movementNeighbors ?? game.territories[unit!.territory]?.neighbors))?.includes(t.id);
+            const claimable = isMyDraftTurn && !t.owner && !t.terrain;
             const stationaryHere = displayUnits.filter(u => (settled || !u.moving) && u.territory === t.id);
             const hasCapital = Boolean(t.isCapital) || game.players.some(p => p.capital === t.id);
 
@@ -320,7 +322,7 @@ export function BattlefieldMap({
                 key={t.id}
                 role="button"
                 tabIndex={0}
-                aria-label={`${t.name}, ${t.resource} ${t.yield}${visible ? '' : ', fog of war'}`}
+                aria-label={`${t.name}, ${t.terrain || `${t.resource} ${t.yield}`}${visible ? '' : ', fog of war'}`}
                 onClick={() => onClickTerritory(t)}
                 onKeyDown={e => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -338,20 +340,20 @@ export function BattlefieldMap({
               >
                 <polygon
                   points={t.points}
-                  fill={visible ? owner?.color || '#aaa98a' : 'url(#fog)'}
-                  fillOpacity={visible ? 0.58 : 0.92}
+                  fill={t.terrain === 'water' ? 'url(#water-terrain)' : t.terrain === 'mountain' ? 'url(#mountain-terrain)' : visible ? owner?.color || '#aaa98a' : 'url(#fog)'}
+                  fillOpacity={t.terrain ? 1 : visible ? 0.58 : 0.92}
                 />
                 {hasCapital && visible && (
-                  <text x={t.x} y={t.y - 53} className="capital-marker">
+                  <text x={t.x} y={t.y - 37} className="capital-marker">
                     ★ CAPITAL
                   </text>
                 )}
-                <text x={t.x} y={t.y - 35} className="territory-name">
-                  {t.name}
+                <text x={t.x} y={t.terrain ? t.y + 3 : t.y - 25} className={t.terrain ? "geo-label" : "territory-name compact-name"}>
+                  {t.terrain ? (t.terrain === 'water' ? '≈ WATER' : '▲ PASS') : t.name}
                 </text>
-                <text x={t.x} y={t.y - 23} className={'production ' + (!visible ? 'fogged-yield' : '')}>
+                {!t.terrain && <text x={t.x} y={t.y - 16} className={'production ' + (!visible ? 'fogged-yield' : '')}>
                   {t.resource === 'food' ? '♧' : '⬡'} {t.yield}
-                </text>
+                </text>}
                 {stationaryHere.map((u, i) => {
                   const stable = slotMap.get(u.id);
                   const slot = stable ? stable.slot : i;
@@ -365,6 +367,18 @@ export function BattlefieldMap({
             );
           })}
 
+          <g className="crossing-routes" pointerEvents="none">
+            {(game.crossings || []).map(c => {
+              const a = game.territories[c.from], b = game.territories[c.to], geo = game.territories[c.geo];
+              if (!a || !b || !geo || (phase === 'simulate' && c.readyRound > game.round && (frameIndex < (game.timeline?.length || 1) - 1 || frameT < .62))) return null;
+              const open = c.readyRound <= game.round;
+              return <g key={c.geo + ':' + c.from + ':' + c.to} className={open ? 'crossing-open' : 'crossing-building'}>
+                <path d={`M${a.x},${a.y} L${geo.x},${geo.y} L${b.x},${b.y}`} fill="none" stroke="#22382c" strokeWidth="6" strokeDasharray={open ? undefined : '6 5'} opacity=".8" />
+                <path d={`M${a.x},${a.y} L${geo.x},${geo.y} L${b.x},${b.y}`} fill="none" stroke={open ? '#edce86' : '#ded7b8'} strokeWidth="2" strokeDasharray={open ? undefined : '6 5'} />
+                <text x={geo.x} y={geo.y - 10} className="crossing-label">{c.kind.toUpperCase()}{open ? '' : ` · R${c.readyRound}`}</text>
+              </g>;
+            })}
+          </g>
           {movingUnits.length > 0 && (
             <g className="moving-armies">
               {movingUnits.map((u, idx) => {
@@ -385,13 +399,16 @@ export function BattlefieldMap({
               const u = displayUnits.find(v => v.id === o.unit);
               if (!u || o.kind === 'defend' || u.territory === o.target) return null;
               const a = game.territories[u.territory];
-              const b = game.territories[o.target];
+              const build = game.buildPlans?.find(p => p.unit === o.unit);
+              const b = game.territories[build?.to ?? o.target];
+              const via = o.kind === 'move' ? game.crossings?.filter(c => c.readyRound <= game.round).find(c => (c.from === u.territory && c.to === o.target) || (c.to === u.territory && c.from === o.target)) : undefined;
+              const waypoint = build ? game.territories[build.geo] : via ? game.territories[via.geo] : undefined;
               if (!a || !b) return null;
               return (
                 <path
                   className="order-line"
                   key={o.unit}
-                  d={`M${a.x} ${a.y} Q${(a.x + b.x) / 2 + 15} ${(a.y + b.y) / 2 - 25} ${b.x} ${b.y}`}
+                  d={waypoint ? `M${a.x} ${a.y} L${waypoint.x} ${waypoint.y} L${b.x} ${b.y}` : `M${a.x} ${a.y} Q${(a.x + b.x) / 2 + 15} ${(a.y + b.y) / 2 - 25} ${b.x} ${b.y}`}
                   markerEnd="url(#arrow)"
                   strokeDasharray={o.kind === 'bombard' ? '3 8' : '8 5'}
                 />

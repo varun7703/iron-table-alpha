@@ -49,6 +49,7 @@ export function strength(
   entrenched = false,
   onOwnCapital = false,
 ): number {
+  if (u.type === 'engineer') return 0;
   const base = u.type === 'tank' ? 6 : u.type === 'artillery' ? (ranged ? 4 : 1) : 2;
   let modifier = 1;
   if (target === 'artillery' && u.type !== 'artillery') {

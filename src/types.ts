@@ -22,6 +22,8 @@ export type Player = {
 };
 
 export type Territory = {
+  terrain?: 'water' | 'mountain';
+  movementNeighbors?: number[];
   neutral: boolean;
   visible: boolean;
   isCapital?: boolean;
@@ -74,7 +76,12 @@ export type BattleFrame = {
   destroyed?: string[];
 };
 
+export type Crossing = { geo: number; from: number; to: number; kind: string; readyRound: number };
+export type BuildPlan = { unit: string; geo: number; from: number; to: number };
 export type Game = {
+  workingEngineers?: string[];
+  crossings?: Crossing[];
+  buildPlans?: BuildPlan[];
   mapSeed?: string;
   rollIndex: number;
   timeline: BattleFrame[];

@@ -161,6 +161,18 @@ export function RightPanel({
             <p>No dispatches recorded within line of sight last round.</p>
           )}
         </div>
+      ) : territory?.terrain ? (
+        <div className="sector">
+          <span className="eyebrow">GEOGRAPHICAL TILE · {territory.terrain.toUpperCase()}</span>
+          <h2>{territory.name}</h2>
+          <p>Impassable terrain. No ownership, armies, or resource production.</p>
+          <p>Engineers on an adjacent owned territory can build a crossing to one other bordering territory. Water becomes a bridge; mountains become a tunnel.</p>
+          <p>Crossings take one round and are public, permanent, and usable in both directions.</p>
+          {(game.crossings || []).filter(c => c.geo === territory.id).map(c => <p key={c.from + ':' + c.to}>
+            <b>{c.kind.toUpperCase()}</b> · {game.territories[c.from]?.name} ↔ {game.territories[c.to]?.name}<br />
+            {c.readyRound <= game.round ? 'Open to all commanders' : `Under construction · opens round ${c.readyRound}`}
+          </p>)}
+        </div>
       ) : territory ? (
         <div
           id={canShowTabs ? 'panel-sector' : undefined}
@@ -258,7 +270,7 @@ export function RightPanel({
                   onChange={e => onSetAmount(Math.max(1, Math.min(100, Math.trunc(Number(e.target.value)) || 1)))}
                 />
               </label>
-              {(['infantry', 'artillery', 'tank'] as const).map(t => {
+              {(['infantry', 'artillery', 'tank', 'engineer'] as const).map(t => {
                 const c = unitCost(t, amount);
                 return (
                   <button
@@ -304,7 +316,7 @@ export function RightPanel({
               : 'Select a territory to inspect production and command its armies.'}
           </p>
           <div className="unit-legend">
-            {(['infantry', 'artillery', 'tank'] as const).map(t => (
+            {(['infantry', 'artillery', 'tank', 'engineer'] as const).map(t => (
               <div key={t}>
                 <Icon type={t} size={30} />
                 <span>{t}</span>

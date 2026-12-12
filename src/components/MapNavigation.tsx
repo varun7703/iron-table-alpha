@@ -23,7 +23,7 @@ export function MapNavigation({ camera, territories, players, onZoom, onFit, onC
       }}>
       <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} aria-hidden="true">
         <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill="#263c32" />
-        {territories.map(t => <polygon key={t.id} points={t.points} fill={t.visible ? players.find(p => p.id === t.owner)?.color || '#9d9e7c' : '#435245'} stroke="#dad6b744" strokeWidth="2" />)}
+        {territories.map(t => <polygon key={t.id} points={t.points} fill={t.terrain === 'water' ? '#527f88' : t.terrain === 'mountain' ? '#787565' : t.visible ? players.find(p => p.id === t.owner)?.color || '#9d9e7c' : '#435245'} stroke="#dad6b744" strokeWidth="2" />)}
         <rect className="overview-camera" x={camera.x} y={camera.y} width={MAP_WIDTH/camera.zoom} height={MAP_HEIGHT/camera.zoom} />
       </svg>
       <span>OVERVIEW</span>

@@ -192,7 +192,7 @@ func TestRepeatingDraftOrderAndMidDraftSurrender(t *testing.T) {
 		{4, []int{0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3}},
 	}
 	for _, tc := range cases {
-		g := newGame("SNAKE")
+		g := scenarioGame("SNAKE")
 		for i := 0; i < tc.players; i++ {
 			g.addPlayer(fmt.Sprintf("P%d", i), false)
 		}
@@ -223,7 +223,7 @@ func TestRepeatingDraftOrderAndMidDraftSurrender(t *testing.T) {
 	// Verify 4-player repeating draft remains valid under mid-draft surrender at any pick & seat index.
 	for _, leaveSeat := range []int{0, 1, 3} {
 		for leaveAt := 0; leaveAt < 16; leaveAt++ {
-			g := newGame("SNKLV")
+			g := scenarioGame("SNKLV")
 			for i := 0; i < 4; i++ {
 				g.addPlayer(fmt.Sprintf("P%d", i), false)
 			}
@@ -259,7 +259,7 @@ func TestRepeatingDraftOrderAndMidDraftSurrender(t *testing.T) {
 }
 
 func TestStartingStockpileAndFreeFriendlyMovement(t *testing.T) {
-	g := newGame("ECON")
+	g := scenarioGame("ECON")
 	a := g.addPlayer("Alpha", false)
 	b := g.addPlayer("Bravo", false)
 	want := Resources{Humans: 16, Food: 40, Iron: 16, Currency: 60}
@@ -300,7 +300,7 @@ func TestStartingStockpileAndFreeFriendlyMovement(t *testing.T) {
 
 func TestBotSmartDraftGatherAndThreatAwareOrders(t *testing.T) {
 	// 1. Bot drafts balanced Food + Iron contiguous cluster and picks a valid capital.
-	gDraft := newGame("BDRAFT")
+	gDraft := scenarioGame("BDRAFT")
 	b1 := gDraft.addPlayer("Bot 1", true)
 	b2 := gDraft.addPlayer("Bot 2", true)
 	gDraft.setPhase("draft", 25)
@@ -410,7 +410,7 @@ func TestBotSmartDraftGatherAndThreatAwareOrders(t *testing.T) {
 	}
 
 	// 5. Multi-round 4-bot campaign exercises real combined-arms recruitment (Tanks + Artillery + Infantry).
-	gSim := newGame("BSIM")
+	gSim := scenarioGame("BSIM")
 	for i := 0; i < 4; i++ {
 		gSim.addPlayer(fmt.Sprintf("Bot %d", i+1), true)
 	}
@@ -487,7 +487,7 @@ func TestAdversarialCombatAndOrderInvariants(t *testing.T) {
 	}
 
 	// 4. HIGH-4: 3-way tie above incumbent must leave incumbent's garrison alive in its own sector.
-	gTie := newGame("TIE3")
+	gTie := scenarioGame("TIE3")
 	tA := gTie.addPlayer("Incumbent", false)
 	tB := gTie.addPlayer("AttackerB", false)
 	tC := gTie.addPlayer("AttackerC", false)
@@ -605,7 +605,7 @@ func TestBotEconomySustainabilityAndTargeting(t *testing.T) {
 	// without burning their starting stockpile into mass self-starvation.
 	totalUnitTurns, starvingUnitTurns := 0, 0
 	for trial := 0; trial < 20; trial++ {
-		sim := newGame("SUSTAIN")
+		sim := scenarioGame("SUSTAIN")
 		for i := 0; i < 4; i++ {
 			sim.addPlayer(fmt.Sprintf("Bot %d", i+1), true)
 		}

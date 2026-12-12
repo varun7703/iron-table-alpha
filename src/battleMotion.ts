@@ -12,6 +12,7 @@ export function sampleBattle(
   t: number,
   tiles: { x: number; y: number }[],
   reduced: boolean,
+  crossings: { from: number; to: number; geo: number }[] = [],
 ) {
   const impact = 0.62;
   const move = clamp((t - 0.08) / 0.54);
@@ -34,14 +35,28 @@ export function sampleBattle(
         },
       ];
     }
+    const crossing = isMoving ? crossings.find(c => (c.from === old.territory && c.to === next.territory) || (c.to === old.territory && c.from === next.territory)) : undefined;
+    const via = crossing ? tiles[crossing.geo] : undefined;
+    let motionX = a.x + (b.x - a.x) * travel;
+    let motionY = a.y + (b.y - a.y) * travel - Math.sin(travel * Math.PI) * (isMoving ? 16 : 0);
+    if (via) {
+      const first = Math.hypot(via.x - a.x, via.y - a.y);
+      const second = Math.hypot(b.x - via.x, b.y - via.y);
+      const distance = travel * (first + second);
+      const start = distance <= first ? a : via;
+      const end = distance <= first ? via : b;
+      const progress = distance <= first ? distance / (first || 1) : (distance - first) / (second || 1);
+      motionX = start.x + (end.x - start.x) * progress;
+      motionY = start.y + (end.y - start.y) * progress;
+    }
     return [
       {
         ...next,
         count: t < impact ? old.count : next.count,
         health: old.health + (next.health - old.health) * healthT,
         territory: t < impact ? old.territory : next.territory,
-        motionX: a.x + (b.x - a.x) * travel,
-        motionY: a.y + (b.y - a.y) * travel - Math.sin(travel * Math.PI) * (isMoving ? 16 : 0),
+        motionX,
+        motionY,
         moving: isMoving,
         destTerritory: next.territory,
       },

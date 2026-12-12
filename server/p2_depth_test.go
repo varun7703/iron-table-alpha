@@ -240,7 +240,7 @@ func TestP2GatherOnlySplitAndSixStackCap(t *testing.T) {
 }
 
 func TestP2CapitalAndGatherAFKTimers(t *testing.T) {
-	g := newGame("AFK01")
+	g := scenarioGame("AFK01")
 	a := g.addPlayer("Alpha", false)
 	b := g.addPlayer("Bravo", false)
 	g.Phase = "draft"
@@ -367,7 +367,7 @@ func TestP2AdversarialHardeningRegressions(t *testing.T) {
 	}
 
 	// 3. Conquered capital VP survives original owner's surrender / disconnect expiry.
-	g3 := newGame("CAPVP")
+	g3 := scenarioGame("CAPVP")
 	pA := g3.addPlayer("Alpha", false)
 	pB := g3.addPlayer("Bravo", false)
 	pC := g3.addPlayer("Charlie", false)
@@ -409,7 +409,7 @@ func TestP2AdversarialHardeningRegressions(t *testing.T) {
 
 	// 4. Bot AI capital awareness: never abandon own threatened capital; prioritize undefended enemy capital;
 	// sectorThreat must not apply 1.15x defensive capital bonus to outgoing enemy threat.
-	gBot := newGame("BOTCAP")
+	gBot := scenarioGame("BOTCAP")
 	bot := gBot.addPlayer("Bot", true)
 	e1 := gBot.addPlayer("Enemy1", false)
 	e2 := gBot.addPlayer("Enemy2", false)
@@ -439,7 +439,7 @@ func TestP2AdversarialHardeningRegressions(t *testing.T) {
 	}
 
 	// Bot seizes undefended enemy capital before fighting weak garrisoned non-capital.
-	gFreeCap := newGame("FREECAP")
+	gFreeCap := scenarioGame("FREECAP")
 	bot2 := gFreeCap.addPlayer("Bot", true)
 	foe := gFreeCap.addPlayer("Foe", false)
 	for i := range gFreeCap.Territories {
@@ -462,7 +462,7 @@ func TestP2AdversarialHardeningRegressions(t *testing.T) {
 	}
 
 	// 5. Mid-simulate surrender resets Ready so exit frame isn't skipped immediately.
-	gSim := newGame("SIMEXIT")
+	gSim := scenarioGame("SIMEXIT")
 	sA := gSim.addPlayer("A", false)
 	sB := gSim.addPlayer("B", false)
 	sC := gSim.addPlayer("C", false)

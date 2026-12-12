@@ -30,20 +30,22 @@ type Player struct {
 	Token             string    `json:"-"`
 }
 type Territory struct {
-	Neutral   bool    `json:"neutral"`
-	Visible   bool    `json:"visible"`
-	IsCapital bool    `json:"isCapital"`
-	ID        int     `json:"id"`
-	Name      string  `json:"name"`
-	Owner     string  `json:"owner"`
-	Resource  string  `json:"resource"`
-	Yield     int     `json:"yield"`
-	Humans    int     `json:"humans"`
-	Currency  int     `json:"currency"`
-	Neighbors []int   `json:"neighbors"`
-	X         float64 `json:"x"`
-	Y         float64 `json:"y"`
-	Points    string  `json:"points"`
+	Terrain           string  `json:"terrain,omitempty"`
+	MovementNeighbors []int   `json:"movementNeighbors,omitempty"`
+	Neutral           bool    `json:"neutral"`
+	Visible           bool    `json:"visible"`
+	IsCapital         bool    `json:"isCapital"`
+	ID                int     `json:"id"`
+	Name              string  `json:"name"`
+	Owner             string  `json:"owner"`
+	Resource          string  `json:"resource"`
+	Yield             int     `json:"yield"`
+	Humans            int     `json:"humans"`
+	Currency          int     `json:"currency"`
+	Neighbors         []int   `json:"neighbors"`
+	X                 float64 `json:"x"`
+	Y                 float64 `json:"y"`
+	Points            string  `json:"points"`
 }
 type Unit struct {
 	ID        string  `json:"id"`
@@ -67,6 +69,8 @@ type Event struct {
 	Kind string `json:"kind"`
 }
 type Game struct {
+	Crossings   []Crossing              `json:"crossings"`
+	BuildPlans  map[string]BuildPlan    `json:"-"`
 	MapSeed     string                  `json:"mapSeed"`
 	RollIndex   int                     `json:"rollIndex"`
 	Timeline    []BattleFrame           `json:"timeline"`
@@ -86,6 +90,7 @@ type Game struct {
 	Winner      string                  `json:"winner"`
 }
 type Command struct {
+	Geo    int     `json:"geo"`
 	ID     string  `json:"id"`
 	Action string  `json:"action"`
 	Name   string  `json:"name"`
@@ -270,7 +275,7 @@ func (g *Game) command(id string, c Command) error {
 		if g.Phase != "draft" || dp == nil || dp.ID != id {
 			return bad("Wait for your draft turn")
 		}
-		if c.Target < 0 || c.Target >= len(g.Territories) || g.Territories[c.Target].Owner != "" {
+		if c.Target < 0 || c.Target >= len(g.Territories) || (g.Territories[c.Target].Owner != "" || !g.land(c.Target)) {
 			return bad("Choose an unclaimed territory")
 		}
 		g.claim(c.Target, id)
@@ -297,6 +302,9 @@ func (g *Game) command(id string, c Command) error {
 	if p.Ready {
 		return bad("Orders are locked until the next phase")
 	}
+	if c.Action == "buildCrossing" {
+		return g.planCrossing(id, c)
+	}
 	if c.Action == "split" {
 		if g.Phase != "gather" {
 			return bad("Split belongs in Gather")
@@ -304,6 +312,9 @@ func (g *Game) command(id string, c Command) error {
 		u := g.unit(c.Unit)
 		if u == nil || u.Owner != id {
 			return bad("Select your own army")
+		}
+		if g.busyEngineer(u.ID) {
+			return bad("Engineers are completing a crossing; only rations can be changed")
 		}
 		if g.Phase == "gather" && u.Fed {
 			return bad("Split an unfed army")
@@ -327,13 +338,14 @@ func (g *Game) command(id string, c Command) error {
 			return bad("Select your own army")
 		}
 		if c.Action == "cancel" {
+			delete(g.BuildPlans, u.ID)
 			delete(g.Orders, u.ID)
 			return nil
 		}
 		if c.Kind != "move" && c.Kind != "bombard" && c.Kind != "defend" {
 			return bad("Unknown order")
 		}
-		if c.Kind != "defend" && !g.adjacent(u.Territory, c.Target) {
+		if c.Kind != "defend" && ((!g.land(c.Target)) || (c.Kind == "move" && !g.canMove(u.Territory, c.Target)) || (c.Kind == "bombard" && !g.adjacent(u.Territory, c.Target))) {
 			return bad("Target must share a border")
 		}
 		if c.Kind == "bombard" && u.Type != "artillery" {
@@ -346,6 +358,7 @@ func (g *Game) command(id string, c Command) error {
 		if c.Kind == "defend" {
 			target = u.Territory
 		}
+		delete(g.BuildPlans, u.ID)
 		g.Orders[u.ID] = Order{u.ID, c.Kind, target}
 		return nil
 	}
@@ -354,10 +367,10 @@ func (g *Game) command(id string, c Command) error {
 	}
 	switch c.Action {
 	case "recruit":
-		if c.Type != "infantry" && c.Type != "tank" && c.Type != "artillery" {
+		if c.Type != "infantry" && c.Type != "tank" && c.Type != "artillery" && c.Type != "engineer" {
 			return bad("Unknown unit type")
 		}
-		if c.Count < 1 || c.Count > 100 || c.Target < 0 || c.Target >= len(g.Territories) || g.Territories[c.Target].Owner != id {
+		if c.Count < 1 || c.Count > 100 || c.Target < 0 || c.Target >= len(g.Territories) || (g.Territories[c.Target].Owner != id || !g.land(c.Target)) {
 			return bad("Choose your territory and a valid troop count")
 		}
 		if g.sectorStackCount(c.Target) >= maxStacksPerSector {
@@ -387,14 +400,14 @@ func (g *Game) command(id string, c Command) error {
 		}
 	case "merge":
 		a, b := g.unit(c.Unit), g.unit(c.Other)
-		if a == nil || b == nil || a == b || a.Owner != id || b.Owner != id || a.Type != b.Type || a.Territory != b.Territory || a.Fed || b.Fed {
+		if a == nil || b == nil || a == b || a.Owner != id || b.Owner != id || a.Type != b.Type || a.Territory != b.Territory || a.Fed || b.Fed || g.busyEngineer(a.ID) || g.busyEngineer(b.ID) {
 			return bad("Merge two unfed armies of the same type in one territory")
 		}
 		mergeUnits(a, b)
 		g.remove(b.ID)
 	case "reinforce":
 		u := g.unit(c.Unit)
-		if u == nil || u.Owner != id || u.Fed || c.Count < 1 || c.Count > 100 {
+		if u == nil || u.Owner != id || u.Fed || g.busyEngineer(u.ID) || c.Count < 1 || c.Count > 100 {
 			return bad("Reinforce an unfed army")
 		}
 		if !spend(p, cost(u.Type, c.Count)) {
@@ -429,6 +442,9 @@ func (g *Game) remove(id string) {
 	}
 }
 func (g *Game) claim(t int, id string) {
+	if !g.land(t) {
+		return
+	}
 	g.Territories[t].Owner = id
 	g.Draft++
 	g.Deadline = time.Now().Add(25 * time.Second).UnixMilli()
@@ -567,6 +583,7 @@ func (g *Game) advance() {
 		for _, p := range g.Players {
 			if p.Bot {
 				g.botGatherWithSnapshot(p, snapshot)
+				g.botEngineering(p, true)
 			}
 		}
 	case "gather":
@@ -576,6 +593,7 @@ func (g *Game) advance() {
 		if g.Round >= 20 || g.singleOwner() {
 			g.finish()
 		} else {
+			g.finishCrossings(g.Round + 1)
 			g.Round++
 			g.Orders = map[string]Order{}
 			g.Events = []Event{}
@@ -584,16 +602,21 @@ func (g *Game) advance() {
 	}
 }
 func (g *Game) singleOwner() bool {
-	owner := g.Territories[0].Owner
-	if owner == "" {
-		return false
-	}
+	owner := ""
 	for _, t := range g.Territories {
-		if t.Owner != owner {
+		if t.Terrain != "" {
+			continue
+		}
+		if t.Owner == "" {
+			return false
+		}
+		if owner == "" {
+			owner = t.Owner
+		} else if t.Owner != owner {
 			return false
 		}
 	}
-	return true
+	return owner != ""
 }
 func (g *Game) isCapitalSector(tid int) bool {
 	if tid < 0 || tid >= len(g.Territories) {
@@ -680,6 +703,9 @@ func (g *Game) capitalBonus(u *Unit, territory int, direct bool) float64 {
 	return 1.0
 }
 func attack(u *Unit, other string, direct bool) float64 {
+	if u.Type == "engineer" {
+		return 0
+	}
 	base := 2.0
 	mod := 1.0
 	switch u.Type {
@@ -1030,7 +1056,7 @@ func (g *Game) resolve() {
 		if orig[u.ID] != u.Territory && g.Territories[orig[u.ID]].Owner == u.Owner {
 			retreat = orig[u.ID]
 		} else {
-			for _, n := range g.Territories[u.Territory].Neighbors {
+			for _, n := range g.movementNeighbors(u.Territory) {
 				if g.Territories[n].Owner == u.Owner {
 					retreat = n
 					break
@@ -1050,6 +1076,7 @@ func (g *Game) resolve() {
 		}
 	}
 	g.Units = living
+	g.resolveCrossingWork()
 	g.recordFrame("Retreats and captures complete · final battlefield")
 	g.LastEvents = append([]Event{}, g.Events...)
 	g.LastSimVis = make(map[string]map[int]bool, len(g.Players))

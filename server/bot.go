@@ -23,10 +23,10 @@ func (g *Game) pickDraftTerritory(p *Player) int {
 	bestID := -1
 	bestScore := -1e9
 	for _, t := range g.Territories {
-		if t.Owner != "" {
+		if t.Owner != "" || !g.land(t.ID) {
 			continue
 		}
-		score := float64(t.Yield) + 0.3*float64(len(t.Neighbors))
+		score := float64(t.Yield) + 0.3*float64(len(g.movementNeighbors(t.ID)))
 		if t.Resource == "food" && foodTiles < ironTiles {
 			score += 2.5 * float64(ironTiles-foodTiles)
 			if foodTiles == 0 {
@@ -39,7 +39,7 @@ func (g *Game) pickDraftTerritory(p *Player) int {
 			}
 		}
 		ownAdj, enemyAdj := 0, 0
-		for _, n := range t.Neighbors {
+		for _, n := range g.movementNeighbors(t.ID) {
 			owner := g.Territories[n].Owner
 			if owner == p.ID {
 				ownAdj++
@@ -73,7 +73,7 @@ func (g *Game) pickBotCapital(p *Player) int {
 			continue
 		}
 		ownAdj, enemyAdj := 0, 0
-		for _, n := range t.Neighbors {
+		for _, n := range g.movementNeighbors(t.ID) {
 			owner := g.Territories[n].Owner
 			if owner == p.ID {
 				ownAdj++
@@ -148,7 +148,7 @@ func (g *Game) enemyHasTanksAt(tid int, owner string) bool {
 // that could converge on tid in the upcoming turn.
 func (g *Game) sectorThreat(tid int, owner string) float64 {
 	total := 0.0
-	for _, n := range g.Territories[tid].Neighbors {
+	for _, n := range g.movementNeighbors(tid) {
 		if g.Territories[n].Owner != "" && g.Territories[n].Owner != owner {
 			total += g.enemyPowerAt(n, owner)
 		}
@@ -219,7 +219,7 @@ func (g *Game) botGatherWithSnapshot(p *Player, snapshot []Unit) {
 	primary := map[stackKey]*Unit{}
 	toRemove := []string{}
 	for _, u := range g.Units {
-		if u.Owner != p.ID || u.Fed || u.Count <= 0 {
+		if u.Owner != p.ID || u.Fed || u.Count <= 0 || g.busyEngineer(u.ID) {
 			continue
 		}
 		k := stackKey{u.Territory, u.Type}
@@ -258,7 +258,7 @@ func (g *Game) botGatherWithSnapshot(p *Player, snapshot []Unit) {
 		adjEnemyPower := 0.0
 		hasEnemy, hasNeutral := false, false
 		bestNeutralYield := 0.0
-		for _, n := range t.Neighbors {
+		for _, n := range g.movementNeighbors(t.ID) {
 			nt := g.Territories[n]
 			if nt.Owner == "" {
 				hasNeutral = true
@@ -298,10 +298,10 @@ func (g *Game) botGatherWithSnapshot(p *Player, snapshot []Unit) {
 		}
 		frontAdj := 0
 		frontThreat := 0.0
-		for _, n := range g.Territories[tid].Neighbors {
+		for _, n := range g.movementNeighbors(tid) {
 			if isFront[n] {
 				frontAdj++
-				for _, nn := range g.Territories[n].Neighbors {
+				for _, nn := range g.movementNeighbors(n) {
 					if g.Territories[nn].Owner != "" && g.Territories[nn].Owner != p.ID {
 						frontThreat += enemyPowerInSlice(snapshot, nn, p.ID)
 					}
@@ -519,7 +519,7 @@ func (g *Game) distToFront(owner string, enemyOnly bool) []int {
 		if t.Owner != owner {
 			continue
 		}
-		for _, n := range t.Neighbors {
+		for _, n := range g.movementNeighbors(t.ID) {
 			no := g.Territories[n].Owner
 			if no != owner && (!enemyOnly || no != "") {
 				dist[t.ID] = 0
@@ -531,7 +531,7 @@ func (g *Game) distToFront(owner string, enemyOnly bool) []int {
 	for len(q) > 0 {
 		cur := q[0]
 		q = q[1:]
-		for _, n := range g.Territories[cur].Neighbors {
+		for _, n := range g.movementNeighbors(cur) {
 			if g.Territories[n].Owner == owner && dist[n] < 0 {
 				dist[n] = dist[cur] + 1
 				q = append(q, n)
@@ -546,6 +546,7 @@ func (g *Game) botOrders() {
 		if !p.Bot || g.eliminated(p.ID) {
 			continue
 		}
+		g.botEngineering(p, false)
 		distAny := g.distToFront(p.ID, false)
 		distEnemy := g.distToFront(p.ID, true)
 		totalTroops := 0
@@ -587,7 +588,7 @@ func (g *Game) botOrders() {
 					// Speculative backline fire support onto a defended friendly border sector
 					// scores conservatively (0.55x) so real adjacent enemy armies take priority.
 					targetType := "infantry"
-					for _, nn := range nt.Neighbors {
+					for _, nn := range g.movementNeighbors(nt.ID) {
 						if g.enemyHasTanksAt(nn, p.ID) {
 							targetType = "tank"
 							break
@@ -612,7 +613,7 @@ func (g *Game) botOrders() {
 			}
 			if artDist[u.Territory] >= 2 {
 				bestStep, bestStepDist := -1, artDist[u.Territory]
-				for _, n := range g.Territories[u.Territory].Neighbors {
+				for _, n := range g.movementNeighbors(u.Territory) {
 					if g.Territories[n].Owner == p.ID && artDist[n] >= 0 && artDist[n] < bestStepDist {
 						bestStepDist = artDist[n]
 						bestStep = n
@@ -630,7 +631,7 @@ func (g *Game) botOrders() {
 		frontIDs := []int{}
 		rearUnits := []*Unit{}
 		for _, u := range g.Units {
-			if u.Owner != p.ID || u.Count <= 0 || u.Type == "artillery" {
+			if u.Owner != p.ID || u.Count <= 0 || (u.Type == "artillery" || u.Type == "engineer") {
 				continue
 			}
 			if distAny[u.Territory] == 0 {
@@ -677,7 +678,7 @@ func (g *Game) botOrders() {
 			bestEnemy, bestEnemyScore := -1, -1e9
 			bestEmptyEnemy, bestEmptyEnemyScore := -1, -1e9
 			bestNeutral, bestNeutralScore := -1, -1e9
-			for _, n := range g.Territories[tid].Neighbors {
+			for _, n := range g.movementNeighbors(tid) {
 				nt := g.Territories[n]
 				if nt.Owner == p.ID {
 					continue
@@ -822,7 +823,7 @@ func (g *Game) botOrders() {
 				continue
 			}
 			bestStep, bestStepScore := -1, -1e9
-			for _, n := range g.Territories[u.Territory].Neighbors {
+			for _, n := range g.movementNeighbors(u.Territory) {
 				if g.Territories[n].Owner == p.ID && moveDist[n] >= 0 && moveDist[n] < moveDist[u.Territory] {
 					sc := -float64(moveDist[n])*10 + g.sectorThreat(n, p.ID) - 0.2*g.sectorOwnPower(n, p.ID)
 					if sc > bestStepScore {
@@ -846,7 +847,7 @@ func (g *Game) commandBot(u *Unit, kind string, target int) bool {
 	}
 	if kind == "defend" {
 		target = u.Territory
-	} else if !g.adjacent(u.Territory, target) {
+	} else if !g.land(target) || (kind == "move" && !g.canMove(u.Territory, target)) || (kind != "move" && !g.adjacent(u.Territory, target)) {
 		return false
 	}
 	if kind == "bombard" && u.Type != "artillery" {

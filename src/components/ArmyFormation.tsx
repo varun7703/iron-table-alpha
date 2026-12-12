@@ -38,6 +38,13 @@ export function ArmySymbols({ prefix = 'army' }: { prefix?: string }) {
         <ellipse cx="6" cy="0" rx="2.6" ry="3.3" fill="#27392b" stroke="#9aab82" strokeWidth=".8" />
         <circle cx="-4" cy="4" r="1" fill="currentColor" />
       </g>
+      <g id={`${prefix}-engineer`}>
+        <ellipse cy="8" rx="9" ry="3" fill="#182c25" opacity=".3" />
+        <path d="M-5 0L2-3 7 0v7L0 10-5 7z" fill="currentColor" stroke="#263d32" />
+        <path d="M-3-4q3-5 6 0z" fill="#edc866" /><circle cy="-3" r="2" fill="#d4b88b" />
+        <path d="M-4 6L6-6M3-7l3 1 2 3" fill="none" stroke="#dee0c1" strokeWidth="2" />
+        <path d="M-3 8l-2 4m7-4 2 4" stroke="#263d32" strokeWidth="2" />
+      </g>
     </defs>
   );
 }
